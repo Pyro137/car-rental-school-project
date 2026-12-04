@@ -2,9 +2,11 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import func, select
 
+from app.models import Reservation
 from app.services import booking
-from app.services.booking import InvalidDates
+from app.services.booking import CarUnavailable, InvalidDates
 
 
 def days(n: int) -> date:
@@ -43,3 +45,73 @@ def test_rental_days():
 def test_quote(make_user, make_car):
     car = make_car(make_user("company"), daily_price=Decimal("1200.50"))
     assert booking.quote(car, days(10), days(13)) == Decimal("3601.50")
+
+
+def reserve(db, customer, car, start: date, end: date):
+    return booking.create_reservation(
+        db, user_id=customer.id, car_id=car.id, start=start, end=end, card_last4="4242"
+    )
+
+
+def test_create_reservation_saves_total_and_period(db, make_user, make_car):
+    customer = make_user()
+    car = make_car(make_user("company"), daily_price=Decimal("1200.50"))
+
+    reservation = reserve(db, customer, car, days(10), days(13))
+
+    db.expire_all()
+    saved = db.get(Reservation, reservation.id)
+    assert saved.total_price == Decimal("3601.50")
+    assert saved.period.lower == days(10)
+    assert saved.period.upper == days(13)
+    assert saved.status == "confirmed"
+    assert saved.card_last4 == "4242"
+    assert saved.user_id == customer.id
+
+
+def test_overlapping_reservation_raises_car_unavailable(db, make_user, make_car):
+    car = make_car(make_user("company"))
+    reserve(db, make_user(), car, days(10), days(13))
+
+    with pytest.raises(CarUnavailable, match="just booked"):
+        reserve(db, make_user(), car, days(12), days(15))
+    assert db.scalar(select(func.count()).select_from(Reservation)) == 1
+
+
+def test_reservation_starting_on_return_day_is_accepted(db, make_user, make_car):
+    car = make_car(make_user("company"))
+    reserve(db, make_user(), car, days(10), days(13))
+
+    reserve(db, make_user(), car, days(13), days(15))
+
+    assert db.scalar(select(func.count()).select_from(Reservation)) == 2
+
+
+def test_same_dates_allowed_after_cancellation(db, make_user, make_car):
+    car = make_car(make_user("company"))
+    first = reserve(db, make_user(), car, days(10), days(13))
+    first.status = "cancelled"
+    db.commit()
+
+    reserve(db, make_user(), car, days(10), days(13))
+
+
+def test_inactive_car_raises_car_unavailable(db, make_user, make_car):
+    car = make_car(make_user("company"), is_active=False)
+
+    with pytest.raises(CarUnavailable, match="not available"):
+        reserve(db, make_user(), car, days(10), days(13))
+
+
+def test_missing_car_raises_car_unavailable(db, make_user):
+    with pytest.raises(CarUnavailable):
+        booking.create_reservation(
+            db, user_id=make_user().id, car_id=99999, start=days(1), end=days(2), card_last4="4242"
+        )
+
+
+def test_create_reservation_rejects_bad_dates(db, make_user, make_car):
+    car = make_car(make_user("company"))
+
+    with pytest.raises(InvalidDates):
+        reserve(db, make_user(), car, days(-1), days(2))

@@ -3,12 +3,20 @@ from decimal import Decimal
 
 from sqlalchemy import ColumnElement, exists
 from sqlalchemy.dialects.postgresql import Range
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app.models import Car, Reservation
+
+EXCLUSION_VIOLATION = "23P01"
 
 
 class InvalidDates(ValueError):
     pass
+
+
+class CarUnavailable(Exception):
+    """The car is missing, inactive, or already booked for the requested dates."""
 
 
 def validate_dates(start: date, end: date, today: date | None = None) -> None:
@@ -34,3 +42,28 @@ def is_available(start: date, end: date) -> ColumnElement[bool]:
         Reservation.status == "confirmed",
         Reservation.period.overlaps(Range(start, end)),
     )
+
+
+def create_reservation(
+    db: Session, *, user_id: int, car_id: int, start: date, end: date, card_last4: str
+) -> Reservation:
+    validate_dates(start, end)
+    car = db.get(Car, car_id)
+    if car is None or not car.is_active:
+        raise CarUnavailable("This car is not available.")
+    reservation = Reservation(
+        car_id=car.id,
+        user_id=user_id,
+        period=Range(start, end),
+        total_price=quote(car, start, end),
+        card_last4=card_last4,
+    )
+    db.add(reservation)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        if getattr(exc.orig, "sqlstate", None) == EXCLUSION_VIOLATION:
+            raise CarUnavailable("This car was just booked for these dates.") from exc
+        raise
+    return reservation
