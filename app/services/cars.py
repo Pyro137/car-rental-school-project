@@ -1,11 +1,13 @@
 from collections.abc import Sequence
+from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, field_validator, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Car
+from app.services import booking
 
 
 class CarFilters(BaseModel):
@@ -16,12 +18,22 @@ class CarFilters(BaseModel):
     min_seats: int | None = None
     min_price: Decimal | None = None
     max_price: Decimal | None = None
+    start: date | None = None
+    end: date | None = None
 
     @field_validator("*", mode="before")
     @classmethod
     def empty_to_none(cls, value):
         # A blank form field arrives as "", which must mean "no filter".
         return None if value == "" else value
+
+    @model_validator(mode="after")
+    def check_dates(self):
+        if (self.start is None) != (self.end is None):
+            raise ValueError("Pick-up and return dates must be given together.")
+        if self.start and self.end and self.end <= self.start:
+            raise ValueError("Return date must be after the pick-up date.")
+        return self
 
 
 def list_cars(db: Session, filters: CarFilters) -> Sequence[Car]:
@@ -40,6 +52,8 @@ def list_cars(db: Session, filters: CarFilters) -> Sequence[Car]:
         stmt = stmt.where(Car.daily_price >= filters.min_price)
     if filters.max_price is not None:
         stmt = stmt.where(Car.daily_price <= filters.max_price)
+    if filters.start and filters.end:
+        stmt = stmt.where(booking.is_available(filters.start, filters.end))
     return db.scalars(stmt).all()
 
 

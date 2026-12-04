@@ -1,10 +1,31 @@
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
+from pydantic import ValidationError
+from sqlalchemy.dialects.postgresql import Range
 
-from app.models import User
+from app.models import Reservation, User
 from app.services import cars
 from app.services.cars import CarFilters
+
+
+def days(n: int) -> date:
+    return date.today() + timedelta(days=n)
+
+
+def book(db, car, customer, start: date, end: date, status: str = "confirmed") -> None:
+    db.add(
+        Reservation(
+            car_id=car.id,
+            user_id=customer.id,
+            period=Range(start, end),
+            status=status,
+            total_price=Decimal("1000.00"),
+            card_last4="4242",
+        )
+    )
+    db.commit()
 
 
 def add_three_cars(make_user, make_car) -> User:
@@ -123,3 +144,78 @@ def test_detail_page_not_found(client, make_user, make_car):
 
     assert client.get("/cars/99999").status_code == 404
     assert client.get(f"/cars/{inactive.id}").status_code == 404
+
+
+def date_filters(start: date, end: date) -> CarFilters:
+    return CarFilters.model_validate({"start": start.isoformat(), "end": end.isoformat()})
+
+
+def test_reserved_car_hidden_for_overlapping_dates(db, make_user, make_car):
+    owner = make_user("company")
+    booked = make_car(owner, model="Egea")
+    make_car(owner, model="Linea")
+    book(db, booked, make_user(), days(10), days(13))
+
+    assert model_names(cars.list_cars(db, date_filters(days(12), days(15)))) == ["Linea"]
+    assert model_names(cars.list_cars(db, date_filters(days(8), days(11)))) == ["Linea"]
+
+
+def test_reserved_car_visible_for_adjacent_dates(db, make_user, make_car):
+    car = make_car(make_user("company"))
+    book(db, car, make_user(), days(10), days(13))
+
+    # Half-open ranges: a car returned on day 13 can be picked up again on day 13.
+    assert model_names(cars.list_cars(db, date_filters(days(13), days(15)))) == ["Egea"]
+    assert model_names(cars.list_cars(db, date_filters(days(7), days(10)))) == ["Egea"]
+
+
+def test_cancelled_reservation_does_not_block(db, make_user, make_car):
+    car = make_car(make_user("company"))
+    book(db, car, make_user(), days(10), days(13), status="cancelled")
+
+    assert model_names(cars.list_cars(db, date_filters(days(10), days(13)))) == ["Egea"]
+
+
+def test_without_dates_reserved_car_is_listed(db, make_user, make_car):
+    car = make_car(make_user("company"))
+    book(db, car, make_user(), days(10), days(13))
+
+    assert model_names(cars.list_cars(db, CarFilters())) == ["Egea"]
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"start": days(10).isoformat()},
+        {"end": days(10).isoformat()},
+        {"start": days(10).isoformat(), "end": days(10).isoformat()},
+        {"start": days(10).isoformat(), "end": days(8).isoformat()},
+    ],
+)
+def test_car_filters_reject_bad_date_pairs(values):
+    with pytest.raises(ValidationError):
+        CarFilters.model_validate(values)
+
+
+def test_blank_dates_mean_no_date_filter():
+    filters = CarFilters.model_validate({"start": "", "end": ""})
+    assert filters.start is None
+    assert filters.end is None
+
+
+def test_list_page_with_single_date_returns_422(client):
+    response = client.get("/cars", params={"start": days(10).isoformat(), "end": ""})
+
+    assert response.status_code == 422
+    assert "Invalid input" in response.text
+
+
+def test_list_page_with_dates_returns_200(client, make_user, make_car):
+    make_car(make_user("company"))
+
+    response = client.get(
+        "/cars", params={"start": days(10).isoformat(), "end": days(12).isoformat()}
+    )
+
+    assert response.status_code == 200
+    assert "Fiat Egea" in response.text
