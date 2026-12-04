@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git worktree *)",
+      "Bash(curl -s -m 30 -o cr.tmp -w \"%{http_code} %{content_type}\\\\n\" \"https://api.crossref.org/works/10.1002/cpe.6549\")",
+      "Bash(curl -s -m 30 -L -H \"Accept: application/vnd.citationstyles.csl+json\" -o cr2.tmp -w \"%{http_code} %{content_type}\\\\n\" \"https://doi.org/10.1002/cpe.6549\")",
+      "Bash(PYTHONIOENCODING=utf-8 uv run python -I crparse.py cr)",
+      "Bash(sed -i '1a sys.stdout.reconfigure\\(encoding=\"utf-8\"\\)' crparse.py)",
+      "Bash(sed -i '1s/.*/import json, sys, glob/' crparse.py)",
+      "Bash(git restore *)",
+      "Bash(git ls-remote *)",
+      "Bash(git branch *)"
+    ]
+  }
+}
