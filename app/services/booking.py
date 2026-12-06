@@ -1,7 +1,8 @@
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import ColumnElement, exists
+from sqlalchemy import ColumnElement, exists, select
 from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -67,3 +68,26 @@ def create_reservation(
             raise CarUnavailable("This car was just booked for these dates.") from exc
         raise
     return reservation
+
+
+def list_for_customer(db: Session, user_id: int) -> Sequence[Reservation]:
+    return db.scalars(
+        select(Reservation)
+        .where(Reservation.user_id == user_id)
+        .order_by(Reservation.created_at.desc())
+    ).all()
+
+
+def cancel(db: Session, *, user_id: int, reservation_id: int, today: date | None = None) -> bool:
+    today = today or date.today()
+    reservation = db.get(Reservation, reservation_id)
+    if (
+        reservation is None
+        or reservation.user_id != user_id
+        or reservation.status != "confirmed"
+        or reservation.period.lower <= today
+    ):
+        return False
+    reservation.status = "cancelled"
+    db.commit()
+    return True

@@ -115,3 +115,56 @@ def test_create_reservation_rejects_bad_dates(db, make_user, make_car):
 
     with pytest.raises(InvalidDates):
         reserve(db, make_user(), car, days(-1), days(2))
+
+
+def test_list_for_customer_returns_only_own_newest_first(db, make_user, make_car):
+    me, other = make_user(), make_user()
+    car = make_car(make_user("company"))
+    first = reserve(db, me, car, days(10), days(12))
+    second = reserve(db, me, car, days(20), days(22))
+    reserve(db, other, car, days(30), days(32))
+
+    result = booking.list_for_customer(db, me.id)
+
+    assert [r.id for r in result] == [second.id, first.id]
+
+
+def test_cancel_own_reservation(db, make_user, make_car):
+    me = make_user()
+    reservation = reserve(db, me, make_car(make_user("company")), days(10), days(13))
+
+    assert booking.cancel(db, user_id=me.id, reservation_id=reservation.id) is True
+    db.expire_all()
+    assert db.get(Reservation, reservation.id).status == "cancelled"
+
+
+def test_cancel_other_customers_reservation_fails(db, make_user, make_car):
+    reservation = reserve(db, make_user(), make_car(make_user("company")), days(10), days(13))
+
+    assert booking.cancel(db, user_id=make_user().id, reservation_id=reservation.id) is False
+    db.expire_all()
+    assert db.get(Reservation, reservation.id).status == "confirmed"
+
+
+def test_second_cancel_fails(db, make_user, make_car):
+    me = make_user()
+    reservation = reserve(db, me, make_car(make_user("company")), days(10), days(13))
+    booking.cancel(db, user_id=me.id, reservation_id=reservation.id)
+
+    assert booking.cancel(db, user_id=me.id, reservation_id=reservation.id) is False
+
+
+def test_cancel_on_pick_up_day_fails(db, make_user, make_car):
+    me = make_user()
+    reservation = reserve(db, me, make_car(make_user("company")), days(10), days(13))
+
+    assert booking.cancel(db, user_id=me.id, reservation_id=reservation.id, today=days(10)) is False
+
+
+def test_dates_can_be_rebooked_after_cancel(db, make_user, make_car):
+    me = make_user()
+    car = make_car(make_user("company"))
+    reservation = reserve(db, me, car, days(10), days(13))
+    booking.cancel(db, user_id=me.id, reservation_id=reservation.id)
+
+    reserve(db, make_user(), car, days(10), days(13))
