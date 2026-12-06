@@ -1,6 +1,8 @@
+import re
 from datetime import date
 from decimal import Decimal
 
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import ColumnElement, exists
 from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.exc import IntegrityError
@@ -17,6 +19,47 @@ class InvalidDates(ValueError):
 
 class CarUnavailable(Exception):
     """The car is missing, inactive, or already booked for the requested dates."""
+
+
+class PaymentForm(BaseModel):
+    car_id: int
+    start: date
+    end: date
+    card_name: str = Field(min_length=1)
+    card_number: str
+    expiry: str
+    cvv: str
+
+    @field_validator("card_number", mode="before")
+    @classmethod
+    def clean_card_number(cls, value: str) -> str:
+        digits = str(value).replace(" ", "")
+        if not re.fullmatch(r"\d{16}", digits):
+            raise ValueError("Card number must have 16 digits.")
+        return digits
+
+    @field_validator("expiry")
+    @classmethod
+    def check_expiry(cls, value: str) -> str:
+        match = re.fullmatch(r"(\d{2})/(\d{2})", value)
+        if match is None or not 1 <= int(match.group(1)) <= 12:
+            raise ValueError("Expiry must be in MM/YY format.")
+        month, year = int(match.group(1)), 2000 + int(match.group(2))
+        today = date.today()
+        if (year, month) < (today.year, today.month):
+            raise ValueError("Card has expired.")
+        return value
+
+    @field_validator("cvv")
+    @classmethod
+    def check_cvv(cls, value: str) -> str:
+        if not re.fullmatch(r"\d{3}", value):
+            raise ValueError("CVV must have 3 digits.")
+        return value
+
+    @property
+    def card_last4(self) -> str:
+        return self.card_number[-4:]
 
 
 def validate_dates(start: date, end: date, today: date | None = None) -> None:
