@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Checkout{% endblock %}
+{% block content %}
+<a class="btn btn-link px-0 mb-2" href="/cars/{{ car.id }}?start={{ start }}&end={{ end }}">&larr; Back to car</a>
+<h1 class="h3 mb-3">Checkout</h1>
+<div class="row g-4">
+    <div class="col-md-5">
+        <table class="table">
+            <tbody>
+                <tr>
+                    <th>Car</th>
+                    <td>{{ car.brand }} {{ car.model }} ({{ car.year }})</td>
+                </tr>
+                <tr>
+                    <th>Pick-up</th>
+                    <td>{{ start }}</td>
+                </tr>
+                <tr>
+                    <th>Return</th>
+                    <td>{{ end }}</td>
+                </tr>
+                <tr>
+                    <th>Days</th>
+                    <td>{{ days }}</td>
+                </tr>
+                <tr>
+                    <th>Total</th>
+                    <td class="fw-semibold">{{ total }} ₺</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="col-md-7">
+        <form method="post" action="/reservations">
+            <input type="hidden" name="car_id" value="{{ car.id }}">
+            <input type="hidden" name="start" value="{{ start }}">
+            <input type="hidden" name="end" value="{{ end }}">
+            <div class="mb-3">
+                <label class="form-label" for="card_name">Name on card</label>
+                <input class="form-control" id="card_name" name="card_name" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="card_number">Card number</label>
+                <input class="form-control" id="card_number" name="card_number" required>
+            </div>
+            <div class="row">
+                <div class="col mb-3">
+                    <label class="form-label" for="expiry">Expiry</label>
+                    <input class="form-control" id="expiry" name="expiry" placeholder="MM/YY" required>
+                </div>
+                <div class="col mb-3">
+                    <label class="form-label" for="cvv">CVV</label>
+                    <input class="form-control" id="cvv" name="cvv" required>
+                </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Pay and book</button>
+            <p class="text-secondary small mt-3">This is a simulated payment. No money is charged.</p>
+        </form>
+    </div>
+</div>
+{% endblock %}
