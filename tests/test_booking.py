@@ -2,6 +2,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy import func, select
 
 from app.models import Reservation
@@ -115,3 +116,39 @@ def test_create_reservation_rejects_bad_dates(db, make_user, make_car):
 
     with pytest.raises(InvalidDates):
         reserve(db, make_user(), car, days(-1), days(2))
+
+
+def payment_data(**overrides) -> dict:
+    data = {
+        "car_id": 1,
+        "start": days(10),
+        "end": days(13),
+        "card_name": "Test User",
+        "card_number": "4242 4242 4242 4242",
+        "expiry": f"12/{(date.today().year + 2) % 100:02d}",
+        "cvv": "123",
+    }
+    data.update(overrides)
+    return data
+
+
+def test_payment_form_accepts_valid_card():
+    form = booking.PaymentForm(**payment_data())
+    assert form.card_number == "4242424242424242"
+    assert form.card_last4 == "4242"
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"card_number": "4242"},
+        {"expiry": "13/30"},
+        {"expiry": "01/20"},
+        {"expiry": "1230"},
+        {"cvv": "12"},
+        {"card_name": ""},
+    ],
+)
+def test_payment_form_rejects_bad_input(overrides):
+    with pytest.raises(ValidationError):
+        booking.PaymentForm(**payment_data(**overrides))
