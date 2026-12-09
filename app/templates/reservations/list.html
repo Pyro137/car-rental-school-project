@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}My reservations{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">My reservations</h1>
+
+{% if not reservations %}
+<p class="text-secondary">No reservations yet.</p>
+{% else %}
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Car</th>
+                <th>Pick-up</th>
+                <th>Return</th>
+                <th>Total</th>
+                <th>Card</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in reservations %}
+            <tr>
+                <td>{{ r.car.brand }} {{ r.car.model }} ({{ r.car.year }})</td>
+                <td>{{ r.period.lower }}</td>
+                <td>{{ r.period.upper }}</td>
+                <td>{{ r.total_price }} ₺</td>
+                <td>•••• {{ r.card_last4 }}</td>
+                <td>
+                    {% if r.status == "confirmed" %}
+                    <span class="badge text-bg-success">Confirmed</span>
+                    {% else %}
+                    <span class="badge text-bg-secondary">Cancelled</span>
+                    {% endif %}
+                </td>
+                <td class="text-end">
+                    {% if r.status == "confirmed" and r.period.lower > today %}
+                    <form method="post" action="/reservations/{{ r.id }}/cancel" class="d-inline">
+                        <button class="btn btn-outline-danger btn-sm">Cancel</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

@@ -61,3 +61,21 @@ def create(request: Request, db: Db, user: Customer, form: Annotated[PaymentForm
         return _error(request, "Not available", str(exc), 409)
     request.session["flash"] = "Reservation confirmed."
     return RedirectResponse("/reservations", status_code=303)
+
+
+@router.get("/reservations")
+def reservation_list(request: Request, db: Db, user: Customer):
+    return templates.TemplateResponse(
+        request,
+        "reservations/list.html",
+        {"reservations": booking.list_for_customer(db, user.id), "today": date.today()},
+    )
+
+
+@router.post("/reservations/{reservation_id}/cancel")
+def cancel(request: Request, db: Db, user: Customer, reservation_id: int):
+    if booking.cancel(db, user_id=user.id, reservation_id=reservation_id):
+        request.session["flash"] = "Reservation cancelled."
+    else:
+        request.session["flash"] = "This reservation cannot be cancelled."
+    return RedirectResponse("/reservations", status_code=303)
