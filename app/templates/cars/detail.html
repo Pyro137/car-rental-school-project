@@ -22,4 +22,33 @@
     </table>
   </div>
 </div>
+<form method="get" class="row g-3 mt-2">
+  <div class="col-sm-auto">
+    <label class="form-label" for="start">Pick-up</label>
+    <input class="form-control" type="date" id="start" name="start" value="{{ start or '' }}" required>
+  </div>
+  <div class="col-sm-auto">
+    <label class="form-label" for="end">Return</label>
+    <input class="form-control" type="date" id="end" name="end" value="{{ end or '' }}" required>
+  </div>
+  <div class="col-sm-auto align-self-end">
+    <button class="btn btn-primary">Check price</button>
+  </div>
+</form>
+
+{% if date_error %}
+<div class="alert alert-danger mt-3" role="alert">{{ date_error }}</div>
+{% endif %}
+
+{% if total is not none %}
+<div class="mt-3">
+  <p class="fw-semibold">{{ days }} {{ "day" if days == 1 else "days" }} · {{ total }} ₺</p>
+  {% if request.session.role == "customer" %}
+  <a class="btn btn-primary"
+     href="/cars/{{ car.id }}/checkout?start={{ start }}&amp;end={{ end }}">Book now</a>
+  {% else %}
+  <p class="text-secondary">Log in as a customer to book.</p>
+  {% endif %}
+</div>
+{% endif %}
 {% endblock %}
