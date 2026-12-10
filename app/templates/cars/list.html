@@ -47,10 +47,22 @@
     <input class="form-control" type="number" name="max_price" min="0" step="0.01" placeholder="Max ₺"
            value="{{ filters.max_price or '' }}">
   </div>
-  <div class="col-md-1">
+  <div class="col-sm-6 col-md-3">
+    <label class="form-label" for="start">Pick-up</label>
+    <input class="form-control" type="date" id="start" name="start" value="{{ filters.start or '' }}">
+  </div>
+  <div class="col-sm-6 col-md-3">
+    <label class="form-label" for="end">Return</label>
+    <input class="form-control" type="date" id="end" name="end" value="{{ filters.end or '' }}">
+  </div>
+  <div class="col-md-2 align-self-end">
     <button class="btn btn-primary w-100">Filter</button>
   </div>
 </form>
+
+{% if filters.start and filters.end %}
+<p class="text-secondary">Available from {{ filters.start }} to {{ filters.end }}</p>
+{% endif %}
 
 {% if not cars %}
 <p class="text-secondary">No cars match these filters.</p>
@@ -65,7 +77,8 @@
           {{ car.category|capitalize }} · {{ car.seats }} seats · {{ car.transmission }} · {{ car.fuel }} · {{ car.city }}
         </p>
         <p class="card-text fw-semibold">{{ car.daily_price }} ₺ / day</p>
-        <a class="btn btn-outline-primary btn-sm" href="/cars/{{ car.id }}">Details</a>
+        <a class="btn btn-outline-primary btn-sm"
+           href="/cars/{{ car.id }}{% if filters.start and filters.end %}?start={{ filters.start }}&amp;end={{ filters.end }}{% endif %}">Details</a>
       </div>
     </div>
   </div>

@@ -2,8 +2,10 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from sqlalchemy.dialects.postgresql import Range
+from sqlalchemy.orm import Session
 
 from app.models import Reservation, User
 from app.services import cars
@@ -210,12 +212,51 @@ def test_list_page_with_single_date_returns_422(client):
     assert "Invalid input" in response.text
 
 
-def test_list_page_with_dates_returns_200(client, make_user, make_car):
-    make_car(make_user("company"))
+def test_list_page_keeps_selected_dates_and_carries_them_to_details(
+    client: TestClient, make_user, make_car
+) -> None:
+    car = make_car(make_user("company"))
+    start = days(10).isoformat()
+    end = days(12).isoformat()
 
-    response = client.get(
-        "/cars", params={"start": days(10).isoformat(), "end": days(12).isoformat()}
-    )
+    response = client.get("/cars", params={"start": start, "end": end})
 
     assert response.status_code == 200
     assert "Fiat Egea" in response.text
+    assert f'type="date" id="start" name="start" value="{start}"' in response.text
+    assert f'type="date" id="end" name="end" value="{end}"' in response.text
+    assert f"Available from {start} to {end}" in response.text
+    assert f'href="/cars/{car.id}?start={start}&amp;end={end}"' in response.text
+
+
+def test_list_page_hides_booked_car_until_return_date(
+    client: TestClient, db: Session, make_user, make_car
+) -> None:
+    owner = make_user("company")
+    booked = make_car(owner, model="Egea")
+    make_car(owner, model="Linea")
+    start, end, next_end = days(10), days(13), days(15)
+    book(db, booked, make_user(), start, end)
+
+    overlapping = client.get("/cars", params={"start": start.isoformat(), "end": end.isoformat()})
+    adjacent = client.get("/cars", params={"start": end.isoformat(), "end": next_end.isoformat()})
+
+    assert overlapping.status_code == 200
+    assert "Fiat Egea" not in overlapping.text
+    assert "Fiat Linea" in overlapping.text
+    assert adjacent.status_code == 200
+    assert "Fiat Egea" in adjacent.text
+
+
+def test_list_page_with_blank_dates_keeps_plain_details_link(
+    client: TestClient, make_user, make_car
+) -> None:
+    car = make_car(make_user("company"))
+
+    response = client.get("/cars", params={"start": "", "end": ""})
+
+    assert response.status_code == 200
+    assert 'name="start" value=""' in response.text
+    assert 'name="end" value=""' in response.text
+    assert "Available from" not in response.text
+    assert f'href="/cars/{car.id}"' in response.text
