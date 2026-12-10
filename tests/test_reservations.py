@@ -105,3 +105,54 @@ def test_short_card_number_returns_422(client, login, make_user, make_car):
     response = client.post("/reservations", data=payment(car.id, card_number="4242"))
 
     assert response.status_code == 422
+
+
+def test_list_shows_reservation_after_payment(client, login, make_user, make_car):
+    car = make_car(make_user("company"))
+    login(make_user())
+
+    response = client.post("/reservations", data=payment(car.id), follow_redirects=True)
+
+    assert response.status_code == 200
+    assert "Reservation confirmed." in response.text
+    assert "•••• 4242" in response.text
+    assert "Fiat Egea" in response.text
+    assert "/cancel" in response.text
+
+
+def test_cancel_marks_reservation_cancelled(db, client, login, make_user, make_car):
+    car = make_car(make_user("company"))
+    login(make_user())
+    client.post("/reservations", data=payment(car.id), follow_redirects=False)
+    reservation = db.scalar(select(Reservation))
+
+    response = client.post(f"/reservations/{reservation.id}/cancel", follow_redirects=True)
+
+    assert "Reservation cancelled." in response.text
+    db.expire_all()
+    assert db.get(Reservation, reservation.id).status == "cancelled"
+
+
+def test_other_customers_reservation_is_not_listed_or_cancellable(
+    db, client, login, make_user, make_car
+):
+    car = make_car(make_user("company"))
+    owner, other = make_user(), make_user()
+    login(owner)
+    client.post("/reservations", data=payment(car.id), follow_redirects=False)
+    reservation = db.scalar(select(Reservation))
+    login(other)
+
+    page = client.get("/reservations")
+    response = client.post(f"/reservations/{reservation.id}/cancel", follow_redirects=True)
+
+    assert "No reservations yet." in page.text
+    assert "This reservation cannot be cancelled." in response.text
+    db.expire_all()
+    assert db.get(Reservation, reservation.id).status == "confirmed"
+
+
+def test_company_cannot_open_reservations(client, login, make_user):
+    login(make_user("company"))
+
+    assert client.get("/reservations").status_code == 403
