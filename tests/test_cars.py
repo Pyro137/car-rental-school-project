@@ -1,5 +1,8 @@
+import re
+from collections.abc import Callable
 from datetime import date, timedelta
 from decimal import Decimal
+from html import unescape
 
 import pytest
 from fastapi.testclient import TestClient
@@ -7,7 +10,7 @@ from pydantic import ValidationError
 from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.orm import Session
 
-from app.models import Reservation, User
+from app.models import Car, Reservation, User
 from app.services import cars
 from app.services.cars import CarFilters
 
@@ -146,6 +149,94 @@ def test_detail_page_not_found(client, make_user, make_car):
 
     assert client.get("/cars/99999").status_code == 404
     assert client.get(f"/cars/{inactive.id}").status_code == 404
+
+
+def test_customer_sees_price_preview_from_list_details_link(
+    client: TestClient,
+    make_user: Callable[..., User],
+    make_car: Callable[..., Car],
+    login: Callable[[User], None],
+) -> None:
+    car = make_car(make_user("company"))
+    login(make_user())
+    start, end = days(10).isoformat(), days(13).isoformat()
+
+    listing = client.get("/cars", params={"start": start, "end": end})
+    assert listing.status_code == 200
+    details_link = re.search(rf'href="(/cars/{car.id}\?[^"]+)"', listing.text)
+    assert details_link is not None
+
+    response = client.get(unescape(details_link[1]))
+
+    assert response.status_code == 200
+    assert f'name="start" value="{start}" required' in response.text
+    assert f'name="end" value="{end}" required' in response.text
+    assert "Check price" in response.text
+    assert "3 days · 3600.00 ₺" in response.text
+    assert "Book now" in response.text
+    assert f'href="/cars/{car.id}/checkout?start={start}&amp;end={end}"' in response.text
+
+
+def test_guest_sees_price_preview_and_customer_login_message(
+    client: TestClient, make_user: Callable[..., User], make_car: Callable[..., Car]
+) -> None:
+    car = make_car(make_user("company"))
+
+    response = client.get(f"/cars/{car.id}", params={"start": days(10), "end": days(13)})
+
+    assert response.status_code == 200
+    assert "3 days · 3600.00 ₺" in response.text
+    assert "Log in as a customer to book." in response.text
+    assert "Book now" not in response.text
+
+
+def test_detail_page_shows_inline_warning_for_past_pick_up(
+    client: TestClient, make_user: Callable[..., User], make_car: Callable[..., Car]
+) -> None:
+    car = make_car(make_user("company"))
+    start, end = days(-1).isoformat(), days(2).isoformat()
+
+    response = client.get(f"/cars/{car.id}", params={"start": start, "end": end})
+
+    assert response.status_code == 200
+    assert 'class="alert alert-danger mt-3"' in response.text
+    assert "Pick-up date cannot be in the past." in response.text
+    assert f'name="start" value="{start}" required' in response.text
+    assert f'name="end" value="{end}" required' in response.text
+    assert "Book now" not in response.text
+    assert "3 days ·" not in response.text
+
+
+@pytest.mark.parametrize(("given", "missing"), [("start", "end"), ("end", "start")])
+def test_detail_page_keeps_single_date_without_preview(
+    client: TestClient,
+    make_user: Callable[..., User],
+    make_car: Callable[..., Car],
+    given: str,
+    missing: str,
+) -> None:
+    car = make_car(make_user("company"))
+    selected = days(10).isoformat()
+
+    response = client.get(f"/cars/{car.id}", params={given: selected})
+
+    assert response.status_code == 200
+    assert f'name="{given}" value="{selected}" required' in response.text
+    assert f'name="{missing}" value="" required' in response.text
+    assert "Book now" not in response.text
+    assert "Log in as a customer to book." not in response.text
+
+
+@pytest.mark.parametrize("value", ["", "not-a-date"])
+def test_detail_page_rejects_invalid_date_query(
+    client: TestClient, make_user: Callable[..., User], make_car: Callable[..., Car], value: str
+) -> None:
+    car = make_car(make_user("company"))
+
+    response = client.get(f"/cars/{car.id}", params={"start": value, "end": days(13)})
+
+    assert response.status_code == 422
+    assert "Invalid input" in response.text
 
 
 def date_filters(start: date, end: date) -> CarFilters:
