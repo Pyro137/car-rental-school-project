@@ -20,6 +20,10 @@ class CarFilters(BaseModel):
     max_price: Decimal | None = None
     start: date | None = None
     end: date | None = None
+    south: float | None = None
+    west: float | None = None
+    north: float | None = None
+    east: float | None = None
 
     @field_validator("*", mode="before")
     @classmethod
@@ -34,6 +38,18 @@ class CarFilters(BaseModel):
         if self.start and self.end and self.end <= self.start:
             raise ValueError("Return date must be after the pick-up date.")
         return self
+
+    @model_validator(mode="after")
+    def check_bounds(self):
+        # A map area is a box; one or two corner values alone cannot describe it.
+        bounds = [self.south, self.west, self.north, self.east]
+        if any(value is not None for value in bounds) and None in bounds:
+            raise ValueError("Map area needs all four values: south, west, north, east.")
+        return self
+
+    @property
+    def has_bounds(self) -> bool:
+        return self.south is not None
 
 
 def list_cars(db: Session, filters: CarFilters) -> Sequence[Car]:
@@ -54,7 +70,26 @@ def list_cars(db: Session, filters: CarFilters) -> Sequence[Car]:
         stmt = stmt.where(Car.daily_price <= filters.max_price)
     if filters.start and filters.end:
         stmt = stmt.where(booking.is_available(filters.start, filters.end))
+    if filters.has_bounds:
+        stmt = stmt.where(
+            Car.lat.between(filters.south, filters.north),
+            Car.lng.between(filters.west, filters.east),
+        )
     return db.scalars(stmt).all()
+
+
+def map_points(cars: Sequence[Car]) -> list[dict]:
+    """Plain, JSON-safe data for the Leaflet markers."""
+    return [
+        {
+            "id": car.id,
+            "title": f"{car.brand} {car.model}",
+            "price": str(car.daily_price),
+            "lat": car.lat,
+            "lng": car.lng,
+        }
+        for car in cars
+    ]
 
 
 def get_active_car(db: Session, car_id: int) -> Car | None:
