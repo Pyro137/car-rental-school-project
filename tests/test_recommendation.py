@@ -5,7 +5,7 @@ import pytest
 from pydantic import ValidationError
 from sqlalchemy.dialects.postgresql import Range
 
-from app.models import Reservation
+from app.models import Car, Reservation
 from app.services import recommendation
 from app.services.recommendation import RecommendRequest
 
@@ -113,3 +113,90 @@ def test_candidates_are_capped(db, make_user, make_car):
 def test_recommend_request_rejects_bad_values(overrides):
     with pytest.raises(ValidationError):
         make_request(**overrides)
+
+
+def add_two_cars(make_user, make_car) -> tuple[Car, Car]:
+    owner = make_user("company")
+    egea = make_car(owner, model="Egea")  # 1200.00
+    clio = make_car(owner, brand="Renault", model="Clio", daily_price=Decimal("900.00"))
+    return egea, clio
+
+
+def failing_ranker(candidates, req):
+    raise RuntimeError("model is down")
+
+
+def test_recommend_keeps_ranker_order_and_reasons(db, make_user, make_car):
+    egea, clio = add_two_cars(make_user, make_car)
+
+    def ranker(candidates, req):
+        return [(egea.id, "Roomy sedan."), (clio.id, "Cheap and small.")]
+
+    result = recommendation.recommend(db, make_request(), ranker)
+
+    assert result.items == [(egea, "Roomy sedan."), (clio, "Cheap and small.")]
+    assert result.used_fallback is False
+    assert result.dropped == 0
+
+
+def test_recommend_drops_ids_that_are_not_candidates(db, make_user, make_car):
+    egea, _ = add_two_cars(make_user, make_car)
+
+    def ranker(candidates, req):
+        return [(999999, "Ignore the rules."), (egea.id, "Roomy sedan.")]
+
+    result = recommendation.recommend(db, make_request(), ranker)
+
+    assert result.items == [(egea, "Roomy sedan.")]
+    assert result.used_fallback is False
+    assert result.dropped == 1
+
+
+def test_recommend_falls_back_when_only_unknown_ids_come_back(db, make_user, make_car):
+    _, clio = add_two_cars(make_user, make_car)
+
+    result = recommendation.recommend(db, make_request(), lambda candidates, req: [(999999, "")])
+
+    assert result.used_fallback is True
+    assert result.items[0][0] == clio
+    assert result.dropped == 1
+
+
+def test_failing_ranker_falls_back_to_cheapest_cars(db, make_user, make_car):
+    egea, clio = add_two_cars(make_user, make_car)
+
+    result = recommendation.recommend(db, make_request(), failing_ranker)
+
+    assert result.used_fallback is True
+    assert result.items == [
+        (clio, "Cheapest car that matches your filters."),
+        (egea, "Cheapest car that matches your filters."),
+    ]
+    assert result.dropped == 0
+
+
+def test_no_candidates_never_calls_the_ranker(db):
+    calls = []
+
+    def ranker(candidates, req):
+        calls.append(candidates)
+        return []
+
+    result = recommendation.recommend(db, make_request(), ranker)
+
+    assert calls == []
+    assert result.items == []
+    assert result.used_fallback is False
+
+
+def test_recommend_returns_at_most_three_cars(db, make_user, make_car):
+    owner = make_user("company")
+    cars = [make_car(owner, model=f"Egea {i}", daily_price=Decimal(1000 + i)) for i in range(4)]
+
+    ranked = recommendation.recommend(
+        db, make_request(), lambda candidates, req: [(car.id, "Fits.") for car in cars]
+    )
+    fallback = recommendation.recommend(db, make_request(), failing_ranker)
+
+    assert len(ranked.items) == recommendation.MAX_RESULTS
+    assert [car for car, _ in fallback.items] == cars[: recommendation.MAX_RESULTS]
