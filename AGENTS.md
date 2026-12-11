@@ -42,7 +42,7 @@ Required features (all seven must work at the end):
 | 4 | Fleet management | Users with role `company` add, edit, deactivate their own cars |
 | 5 | Map-based filtering | Leaflet map; "Search this area" filters by the visible map bounds |
 | 6 | Concurrency control | PostgreSQL exclusion constraint; a car cannot be double-booked |
-| 7 | LLM recommendation | Budget, passengers, purpose; SQL pre-filter, Claude ranks, ids validated |
+| 7 | LLM recommendation | Budget, passengers, purpose; SQL pre-filter, the LLM ranks, ids validated |
 
 Team: **Metin** (team lead; owns the core and reviews every PR), **Gizem** (fleet screens, map),
 **Enes** (seed data, payment and reservation pages, recommendation page, report).
@@ -62,7 +62,7 @@ Team: **Metin** (team lead; owns the core and reviews every PR), **Gizem** (flee
 | Sessions | Starlette `SessionMiddleware` (signed cookie) | No JWT |
 | Passwords | `pwdlib[argon2]` | Only through `app/services/auth.py` |
 | Settings | `pydantic-settings` reading `.env` | Only through `app/config.py` |
-| LLM (Milestone 3) | Official `anthropic` Python SDK | Only inside `app/services/recommendation.py` |
+| LLM (Milestone 3) | Groq (free tier) through the official `openai` Python SDK | Only inside `app/services/recommendation.py` |
 | Tooling | `uv`, `pytest`, `ruff`, `httpx2` (for `TestClient`) | |
 
 Not used, on purpose: async SQLAlchemy, Alembic, React or any JS framework or build step,
