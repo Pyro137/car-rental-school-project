@@ -1,11 +1,16 @@
+import re
+from collections.abc import Callable
 from datetime import date, timedelta
 from decimal import Decimal
+from html import unescape
 
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from sqlalchemy.dialects.postgresql import Range
+from sqlalchemy.orm import Session
 
-from app.models import Reservation, User
+from app.models import Car, Reservation, User
 from app.services import cars
 from app.services.cars import CarFilters
 
@@ -146,6 +151,94 @@ def test_detail_page_not_found(client, make_user, make_car):
     assert client.get(f"/cars/{inactive.id}").status_code == 404
 
 
+def test_customer_sees_price_preview_from_list_details_link(
+    client: TestClient,
+    make_user: Callable[..., User],
+    make_car: Callable[..., Car],
+    login: Callable[[User], None],
+) -> None:
+    car = make_car(make_user("company"))
+    login(make_user())
+    start, end = days(10).isoformat(), days(13).isoformat()
+
+    listing = client.get("/cars", params={"start": start, "end": end})
+    assert listing.status_code == 200
+    details_link = re.search(rf'href="(/cars/{car.id}\?[^"]+)"', listing.text)
+    assert details_link is not None
+
+    response = client.get(unescape(details_link[1]))
+
+    assert response.status_code == 200
+    assert f'name="start" value="{start}" required' in response.text
+    assert f'name="end" value="{end}" required' in response.text
+    assert "Check price" in response.text
+    assert "3 days · 3600.00 ₺" in response.text
+    assert "Book now" in response.text
+    assert f'href="/cars/{car.id}/checkout?start={start}&amp;end={end}"' in response.text
+
+
+def test_guest_sees_price_preview_and_customer_login_message(
+    client: TestClient, make_user: Callable[..., User], make_car: Callable[..., Car]
+) -> None:
+    car = make_car(make_user("company"))
+
+    response = client.get(f"/cars/{car.id}", params={"start": days(10), "end": days(13)})
+
+    assert response.status_code == 200
+    assert "3 days · 3600.00 ₺" in response.text
+    assert "Log in as a customer to book." in response.text
+    assert "Book now" not in response.text
+
+
+def test_detail_page_shows_inline_warning_for_past_pick_up(
+    client: TestClient, make_user: Callable[..., User], make_car: Callable[..., Car]
+) -> None:
+    car = make_car(make_user("company"))
+    start, end = days(-1).isoformat(), days(2).isoformat()
+
+    response = client.get(f"/cars/{car.id}", params={"start": start, "end": end})
+
+    assert response.status_code == 200
+    assert 'class="alert alert-danger mt-3"' in response.text
+    assert "Pick-up date cannot be in the past." in response.text
+    assert f'name="start" value="{start}" required' in response.text
+    assert f'name="end" value="{end}" required' in response.text
+    assert "Book now" not in response.text
+    assert "3 days ·" not in response.text
+
+
+@pytest.mark.parametrize(("given", "missing"), [("start", "end"), ("end", "start")])
+def test_detail_page_keeps_single_date_without_preview(
+    client: TestClient,
+    make_user: Callable[..., User],
+    make_car: Callable[..., Car],
+    given: str,
+    missing: str,
+) -> None:
+    car = make_car(make_user("company"))
+    selected = days(10).isoformat()
+
+    response = client.get(f"/cars/{car.id}", params={given: selected})
+
+    assert response.status_code == 200
+    assert f'name="{given}" value="{selected}" required' in response.text
+    assert f'name="{missing}" value="" required' in response.text
+    assert "Book now" not in response.text
+    assert "Log in as a customer to book." not in response.text
+
+
+@pytest.mark.parametrize("value", ["", "not-a-date"])
+def test_detail_page_rejects_invalid_date_query(
+    client: TestClient, make_user: Callable[..., User], make_car: Callable[..., Car], value: str
+) -> None:
+    car = make_car(make_user("company"))
+
+    response = client.get(f"/cars/{car.id}", params={"start": value, "end": days(13)})
+
+    assert response.status_code == 422
+    assert "Invalid input" in response.text
+
+
 def date_filters(start: date, end: date) -> CarFilters:
     return CarFilters.model_validate({"start": start.isoformat(), "end": end.isoformat()})
 
@@ -210,12 +303,114 @@ def test_list_page_with_single_date_returns_422(client):
     assert "Invalid input" in response.text
 
 
-def test_list_page_with_dates_returns_200(client, make_user, make_car):
-    make_car(make_user("company"))
+def test_list_page_keeps_selected_dates_and_carries_them_to_details(
+    client: TestClient, make_user, make_car
+) -> None:
+    car = make_car(make_user("company"))
+    start = days(10).isoformat()
+    end = days(12).isoformat()
 
-    response = client.get(
-        "/cars", params={"start": days(10).isoformat(), "end": days(12).isoformat()}
-    )
+    response = client.get("/cars", params={"start": start, "end": end})
 
     assert response.status_code == 200
     assert "Fiat Egea" in response.text
+    assert f'type="date" id="start" name="start" value="{start}"' in response.text
+    assert f'type="date" id="end" name="end" value="{end}"' in response.text
+    assert f"Available from {start} to {end}" in response.text
+    assert f'href="/cars/{car.id}?start={start}&amp;end={end}"' in response.text
+
+
+def test_list_page_hides_booked_car_until_return_date(
+    client: TestClient, db: Session, make_user, make_car
+) -> None:
+    owner = make_user("company")
+    booked = make_car(owner, model="Egea")
+    make_car(owner, model="Linea")
+    start, end, next_end = days(10), days(13), days(15)
+    book(db, booked, make_user(), start, end)
+
+    overlapping = client.get("/cars", params={"start": start.isoformat(), "end": end.isoformat()})
+    adjacent = client.get("/cars", params={"start": end.isoformat(), "end": next_end.isoformat()})
+
+    assert overlapping.status_code == 200
+    assert "Fiat Egea" not in overlapping.text
+    assert "Fiat Linea" in overlapping.text
+    assert adjacent.status_code == 200
+    assert "Fiat Egea" in adjacent.text
+
+
+def test_list_page_with_blank_dates_keeps_plain_details_link(
+    client: TestClient, make_user, make_car
+) -> None:
+    car = make_car(make_user("company"))
+
+    response = client.get("/cars", params={"start": "", "end": ""})
+
+    assert response.status_code == 200
+    assert 'name="start" value=""' in response.text
+    assert 'name="end" value=""' in response.text
+    assert "Available from" not in response.text
+    assert f'href="/cars/{car.id}"' in response.text
+
+
+# A box around İzmir; the default test car is in Adana (37.0, 35.32).
+IZMIR_BOX = {"south": "38.0", "west": "26.5", "north": "38.8", "east": "27.6"}
+
+
+def add_adana_and_izmir_cars(make_user, make_car) -> None:
+    owner = make_user("company")
+    make_car(owner, model="Egea")
+    make_car(owner, model="Linea", city="İzmir", lat=38.42, lng=27.14)
+
+
+def test_map_box_hides_cars_outside_the_box(db, make_user, make_car):
+    add_adana_and_izmir_cars(make_user, make_car)
+
+    assert model_names(cars.list_cars(db, CarFilters.model_validate(IZMIR_BOX))) == ["Linea"]
+
+
+def test_map_box_works_with_other_filters(db, make_user, make_car):
+    add_adana_and_izmir_cars(make_user, make_car)
+    box_and_price = {**IZMIR_BOX, "max_price": "1000"}
+
+    assert cars.list_cars(db, CarFilters.model_validate(box_and_price)) == []
+
+
+def test_blank_map_box_means_no_area_filter(db, make_user, make_car):
+    add_adana_and_izmir_cars(make_user, make_car)
+    filters = CarFilters.model_validate({"south": "", "west": "", "north": "", "east": ""})
+
+    assert not filters.has_bounds
+    assert model_names(cars.list_cars(db, filters)) == ["Egea", "Linea"]
+
+
+@pytest.mark.parametrize("missing", ["south", "west", "north", "east"])
+def test_car_filters_reject_incomplete_map_box(missing):
+    values = {key: value for key, value in IZMIR_BOX.items() if key != missing}
+    with pytest.raises(ValidationError):
+        CarFilters.model_validate(values)
+
+
+def test_list_page_with_single_map_value_returns_422(client):
+    response = client.get("/cars", params={"south": "38.0"})
+
+    assert response.status_code == 422
+    assert "Invalid input" in response.text
+
+
+def test_map_points_are_json_safe(make_user, make_car):
+    car = make_car(make_user("company"), daily_price=Decimal("1200.50"))
+
+    assert cars.map_points([car]) == [
+        {"id": car.id, "title": "Fiat Egea", "price": "1200.50", "lat": 37.0, "lng": 35.32}
+    ]
+
+
+def test_list_page_gives_the_same_cars_to_list_and_map(client, make_user, make_car):
+    add_adana_and_izmir_cars(make_user, make_car)
+
+    response = client.get("/cars", params=IZMIR_BOX)
+
+    assert response.status_code == 200
+    assert model_names(response.context["cars"]) == ["Linea"]
+    assert response.context["map_points"] == cars.map_points(response.context["cars"])
