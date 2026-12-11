@@ -13,11 +13,14 @@ router = APIRouter()
 
 @router.get("/cars")
 def car_list(request: Request, db: Db, filters: Annotated[CarFilters, Query()]):
+    # One query feeds both the list and the map, so they always show the same cars.
+    car_rows = cars.list_cars(db, filters)
     return templates.TemplateResponse(
         request,
         "cars/list.html",
         {
-            "cars": cars.list_cars(db, filters),
+            "cars": car_rows,
+            "map_points": cars.map_points(car_rows),
             "brands": cars.list_brands(db),
             "filters": filters,
         },

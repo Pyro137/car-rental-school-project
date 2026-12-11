@@ -351,3 +351,66 @@ def test_list_page_with_blank_dates_keeps_plain_details_link(
     assert 'name="end" value=""' in response.text
     assert "Available from" not in response.text
     assert f'href="/cars/{car.id}"' in response.text
+
+
+# A box around İzmir; the default test car is in Adana (37.0, 35.32).
+IZMIR_BOX = {"south": "38.0", "west": "26.5", "north": "38.8", "east": "27.6"}
+
+
+def add_adana_and_izmir_cars(make_user, make_car) -> None:
+    owner = make_user("company")
+    make_car(owner, model="Egea")
+    make_car(owner, model="Linea", city="İzmir", lat=38.42, lng=27.14)
+
+
+def test_map_box_hides_cars_outside_the_box(db, make_user, make_car):
+    add_adana_and_izmir_cars(make_user, make_car)
+
+    assert model_names(cars.list_cars(db, CarFilters.model_validate(IZMIR_BOX))) == ["Linea"]
+
+
+def test_map_box_works_with_other_filters(db, make_user, make_car):
+    add_adana_and_izmir_cars(make_user, make_car)
+    box_and_price = {**IZMIR_BOX, "max_price": "1000"}
+
+    assert cars.list_cars(db, CarFilters.model_validate(box_and_price)) == []
+
+
+def test_blank_map_box_means_no_area_filter(db, make_user, make_car):
+    add_adana_and_izmir_cars(make_user, make_car)
+    filters = CarFilters.model_validate({"south": "", "west": "", "north": "", "east": ""})
+
+    assert not filters.has_bounds
+    assert model_names(cars.list_cars(db, filters)) == ["Egea", "Linea"]
+
+
+@pytest.mark.parametrize("missing", ["south", "west", "north", "east"])
+def test_car_filters_reject_incomplete_map_box(missing):
+    values = {key: value for key, value in IZMIR_BOX.items() if key != missing}
+    with pytest.raises(ValidationError):
+        CarFilters.model_validate(values)
+
+
+def test_list_page_with_single_map_value_returns_422(client):
+    response = client.get("/cars", params={"south": "38.0"})
+
+    assert response.status_code == 422
+    assert "Invalid input" in response.text
+
+
+def test_map_points_are_json_safe(make_user, make_car):
+    car = make_car(make_user("company"), daily_price=Decimal("1200.50"))
+
+    assert cars.map_points([car]) == [
+        {"id": car.id, "title": "Fiat Egea", "price": "1200.50", "lat": 37.0, "lng": 35.32}
+    ]
+
+
+def test_list_page_gives_the_same_cars_to_list_and_map(client, make_user, make_car):
+    add_adana_and_izmir_cars(make_user, make_car)
+
+    response = client.get("/cars", params=IZMIR_BOX)
+
+    assert response.status_code == 200
+    assert model_names(response.context["cars"]) == ["Linea"]
+    assert response.context["map_points"] == cars.map_points(response.context["cars"])
