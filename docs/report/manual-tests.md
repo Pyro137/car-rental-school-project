@@ -2,10 +2,6 @@
 
 Environment: local app (`uv run uvicorn app.main:app --reload`) with fresh seed data (`uv run python -m scripts.seed`). Demo password: `demo1234`. Dates below are examples; use dates in the future.
 
-# Manual test scenarios
-
-Environment: local app (`uv run uvicorn app.main:app --reload`) with fresh seed data (`uv run python -m scripts.seed`). Demo password: `demo1234`. Dates below are examples; use dates in the future.
-
 | No | Scenario | Steps | Expected | Actual | Result |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Customer signs up and logs in | 1. Open /register. 2. Choose "Customer", fill the form, submit. 3. Check the menu. | Account is created, user is logged in, menu shows "My reservations". | Account is created, user is logged in, "My reservations" appears in the menu, and `/reservations` opens cleanly displaying "No reservations yet." | Pass |
@@ -21,5 +17,5 @@ Environment: local app (`uv run uvicorn app.main:app --reload`) with fresh seed 
 | 11 | Booking with a past date (error) | 1. Open checkout with start in the past. | Error page (400): "Pick-up date cannot be in the past." | "Invalid dates" page shows "Pick-up date cannot be in the past." | Pass |
 | 12 | Invalid card data (error) | 1. On checkout enter a 4-digit card number, submit. 2. Repeat with expiry 01/20. | Card number "must have 16 digits" error, expired card "Card has expired." error. No reservation is created. | "Card number must have 16 digits." for the 4-digit number and "Card has expired." for 01/20; no reservation is created. | Pass |
 | 13 | Double booking is blocked (error) | 1. Book a car for 2026-12-20 to 2026-12-23. 2. Log in as a second customer. 3. Open /cars?start=2026-12-21&end=2026-12-22. 4. Open checkout for the same car and dates and pay. | Car is missing from the filtered list. Payment returns 409 "Not available". | Car is excluded from `/cars?start=2026-12-21&end=2026-12-22` for the second customer, and overlapping checkout payment is rejected with 409 "Not available". | Pass |
-| 14 | Cancel a reservation and rebook | 1. In /reservations click Cancel on a future booking. 2. Book the same car and dates again. | "Reservation cancelled." is shown, status is Cancelled, Cancel button disappears. The same dates can be booked again. | No Cancel button was shown on the reservation in `/reservations`, so cancelling and rebooking could not be completed. | Fail |
+| 14 | Cancel a reservation and rebook | 1. In /reservations click Cancel on a future booking. 2. Book the same car and dates again. | "Reservation cancelled." is shown, status is Cancelled, Cancel button disappears. The same dates can be booked again. | Clicked Cancel on the future reservation in `/reservations`, saw the cancellation confirmation and Cancelled status, and successfully booked the same car and dates again. | Pass |
 | 15 | Cancel is not offered when it must not be (error) | 1. Book a car with pick-up today. 2. Open /reservations. 3. Log in as another customer and open /reservations. | No Cancel button for the booking that starts today. The other customer sees "No reservations yet." | No Cancel button is shown for the booking starting today (`2026-12-11`), and a newly registered second customer opening `/reservations` does not see the other customer's reservation. | Pass |
