@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Recommend a car{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Recommend a car</h1>
+<form method="get" action="/recommend/results" class="row g-3 col-md-8">
+  <div class="col-md-6">
+    <label class="form-label" for="daily_budget">Daily budget (₺)</label>
+    <input class="form-control" type="number" id="daily_budget" name="daily_budget"
+           min="1" step="0.01" required>
+  </div>
+  <div class="col-md-6">
+    <label class="form-label" for="passengers">Passengers</label>
+    <input class="form-control" type="number" id="passengers" name="passengers"
+           min="1" max="9" required>
+  </div>
+  <div class="col-md-6">
+    <label class="form-label" for="start">Pick-up</label>
+    <input class="form-control" type="date" id="start" name="start" required>
+  </div>
+  <div class="col-md-6">
+    <label class="form-label" for="end">Return</label>
+    <input class="form-control" type="date" id="end" name="end" required>
+  </div>
+  <div class="col-md-6">
+    <label class="form-label" for="city">City</label>
+    <select class="form-select" id="city" name="city" required>
+      <option value="">Choose a city</option>
+      {% for city in cities %}
+      <option value="{{ city }}">{{ city }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-12">
+    <label class="form-label" for="purpose">Purpose</label>
+    <textarea class="form-control" id="purpose" name="purpose" rows="3"
+              minlength="3" maxlength="500"
+              placeholder="4-day family trip to Cappadocia with lots of luggage" required></textarea>
+  </div>
+  <div class="col-12">
+    <button class="btn btn-primary" type="submit">Get recommendations</button>
+  </div>
+</form>
+{% endblock %}

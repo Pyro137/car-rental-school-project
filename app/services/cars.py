@@ -99,3 +99,7 @@ def get_active_car(db: Session, car_id: int) -> Car | None:
 
 def list_brands(db: Session) -> Sequence[str]:
     return db.scalars(select(Car.brand).where(Car.is_active).distinct().order_by(Car.brand)).all()
+
+
+def list_cities(db: Session) -> Sequence[str]:
+    return db.scalars(select(Car.city).where(Car.is_active).distinct().order_by(Car.city)).all()
