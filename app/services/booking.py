@@ -121,6 +121,15 @@ def list_for_customer(db: Session, user_id: int) -> Sequence[Reservation]:
     ).all()
 
 
+def list_for_company(db: Session, owner_id: int) -> Sequence[Reservation]:
+    return db.scalars(
+        select(Reservation)
+        .join(Car)
+        .where(Car.owner_id == owner_id)
+        .order_by(Reservation.created_at.desc())
+    ).all()
+
+
 def cancel(db: Session, *, user_id: int, reservation_id: int, today: date | None = None) -> bool:
     today = today or date.today()
     reservation = db.get(Reservation, reservation_id)
