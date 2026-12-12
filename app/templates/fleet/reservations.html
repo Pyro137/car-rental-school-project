@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Incoming reservations{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Incoming reservations</h1>
+{% if not reservations %}
+<p class="text-secondary">No reservations for your cars yet.</p>
+{% else %}
+<div class="table-responsive">
+  <table class="table table-striped align-middle">
+    <thead>
+      <tr>
+        <th>Car</th>
+        <th>Customer</th>
+        <th>Pick-up</th>
+        <th>Return</th>
+        <th>Total</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in reservations %}
+      <tr>
+        <td>{{ r.car.brand }} {{ r.car.model }} ({{ r.car.year }})</td>
+        <td>{{ r.user.full_name }}</td>
+        <td>{{ r.period.lower }}</td>
+        <td>{{ r.period.upper }}</td>
+        <td>{{ r.total_price }} ₺</td>
+        <td>
+          {% if r.status == "confirmed" %}
+          <span class="badge text-bg-success">Confirmed</span>
+          {% else %}
+          <span class="badge text-bg-secondary">Cancelled</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}
