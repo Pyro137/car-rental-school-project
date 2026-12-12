@@ -6,6 +6,8 @@ TEST_DATABASE_URL = os.environ.get(
 )
 # Must happen before anything from `app` is imported: tests never touch the dev database.
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+# Tests never call the real LLM API, even when the developer's .env has a key.
+os.environ["LLM_API_KEY"] = ""
 
 from collections.abc import Callable, Iterator
 from decimal import Decimal
