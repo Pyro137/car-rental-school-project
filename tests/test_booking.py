@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -164,6 +164,46 @@ def test_list_for_customer_returns_only_own_newest_first(db, make_user, make_car
     result = booking.list_for_customer(db, me.id)
 
     assert [r.id for r in result] == [second.id, first.id]
+
+
+def test_list_for_company_returns_only_own_reservations_newest_first(
+    db, make_user, make_car
+) -> None:
+    owner = make_user("company")
+    other_owner = make_user("company")
+    first_customer = make_user()
+    second_customer = make_user()
+    first = reserve(db, first_customer, make_car(owner), days(10), days(12))
+    second = reserve(db, second_customer, make_car(owner), days(20), days(22))
+    reserve(db, first_customer, make_car(other_owner), days(10), days(12))
+
+    now = datetime.now(UTC)
+    first.created_at = now
+    second.created_at = now - timedelta(days=1)
+    db.commit()
+
+    result = booking.list_for_company(db, owner.id)
+
+    assert [reservation.id for reservation in result] == [first.id, second.id]
+
+
+def test_list_for_company_returns_empty_for_other_company(db, make_user, make_car) -> None:
+    owner = make_user("company")
+    other_owner = make_user("company")
+    reserve(db, make_user(), make_car(owner), days(10), days(12))
+
+    assert booking.list_for_company(db, other_owner.id) == []
+
+
+def test_list_for_company_includes_cancelled_reservations(db, make_user, make_car) -> None:
+    owner = make_user("company")
+    customer = make_user()
+    reservation = reserve(db, customer, make_car(owner), days(10), days(12))
+    assert booking.cancel(db, user_id=customer.id, reservation_id=reservation.id)
+
+    result = booking.list_for_company(db, owner.id)
+
+    assert [(item.id, item.status) for item in result] == [(reservation.id, "cancelled")]
 
 
 def test_cancel_own_reservation(db, make_user, make_car):
