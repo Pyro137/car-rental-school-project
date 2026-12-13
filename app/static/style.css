@@ -1,1 +1,5 @@
 /* Bootstrap does the styling; only small page-specific rules belong here. */
+
+#map {
+  height: 360px;
+}
