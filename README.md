@@ -64,4 +64,4 @@ same checks on every pull request. Coding rules for people and AI tools are in `
 
 - Metin Işıkcan 2022556033
 - Gizem Acer 2023555001
-- Enes
+- Enes 2022555070
