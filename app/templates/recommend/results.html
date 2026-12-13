@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Recommendations{% endblock %}
+{% block content %}
+<a class="btn btn-link px-0 mb-2" href="/recommend">&larr; New search</a>
+<h1 class="h3 mb-3">Recommendations</h1>
+<p class="text-secondary">
+  {{ req.city }} · {{ req.start }} to {{ req.end }} · {{ req.passengers }}
+  {{ "passenger" if req.passengers == 1 else "passengers" }} · up to {{ req.daily_budget }} ₺ / day
+</p>
+<p class="fst-italic">"{{ req.purpose }}"</p>
+
+{% if result.used_fallback %}
+<div class="alert alert-info" role="alert">
+  Smart ranking is unavailable right now. Showing the cheapest matching cars.
+</div>
+{% endif %}
+
+{% if not result.items %}
+<p class="text-secondary">No cars match your budget, group size and dates in {{ req.city }}.</p>
+{% endif %}
+<div class="row row-cols-1 row-cols-md-3 g-3">
+  {% for car, reason in result.items %}
+  <div class="col">
+    <div class="card h-100">
+      <div class="card-body">
+        <h2 class="h5 card-title">{{ car.brand }} {{ car.model }} ({{ car.year }})</h2>
+        <p class="card-text fw-semibold">{{ car.daily_price }} ₺ / day</p>
+        <p class="card-text">{{ reason }}</p>
+        <a class="btn btn-outline-primary btn-sm"
+           href="/cars/{{ car.id }}?start={{ req.start }}&amp;end={{ req.end }}">View and book</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
