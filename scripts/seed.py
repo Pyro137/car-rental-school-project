@@ -3,11 +3,15 @@
 Run from the project root:  uv run python -m scripts.seed
 """
 
+from datetime import date, timedelta
 from decimal import Decimal
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
 from app.db import Base, SessionLocal, engine, init_db
-from app.models import Car
-from app.services import auth
+from app.models import Car, Reservation
+from app.services import auth, booking
 
 PASSWORD = "demo1234"
 
@@ -343,11 +347,34 @@ COMPANIES = {
 }
 
 
+def book(db: Session, user_id: int, model: str, days_ahead: int, length: int) -> Reservation:
+    """Book a seed car. Dates count from today, so the demo data never goes out of date."""
+    car = db.scalar(select(Car).where(Car.model == model))
+    start = date.today() + timedelta(days=days_ahead)
+    return booking.create_reservation(
+        db,
+        user_id=user_id,
+        car_id=car.id,
+        start=start,
+        end=start + timedelta(days=length),
+        card_last4="4242",
+    )
+
+
+def add_demo_reservations(db: Session, customer_id: int) -> None:
+    # All three cars belong to Acme Rent, so its incoming reservations page is not empty.
+    # Renault Clio stays free: the demo script books it live.
+    book(db, customer_id, "Egea", days_ahead=10, length=3)
+    cancelled = book(db, customer_id, "Corolla", days_ahead=20, length=2)
+    booking.cancel(db, user_id=customer_id, reservation_id=cancelled.id)
+    book(db, customer_id, "Caddy", days_ahead=30, length=4)
+
+
 def main() -> None:
     Base.metadata.drop_all(engine)
     init_db()
     with SessionLocal() as db:
-        auth.register(
+        customer = auth.register(
             db,
             email="customer@example.com",
             password=PASSWORD,
@@ -395,6 +422,7 @@ def main() -> None:
                     )
                 )
         db.commit()
+        add_demo_reservations(db, customer.id)
     print("Seed complete.")
 
 
