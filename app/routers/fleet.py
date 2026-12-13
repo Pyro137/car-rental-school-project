@@ -4,7 +4,7 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app.deps import Company, Db, templates
-from app.services import fleet
+from app.services import booking, fleet
 from app.services.fleet import CarForm
 
 router = APIRouter(prefix="/fleet")
@@ -18,6 +18,15 @@ def fleet_list(request: Request, db: Db, user: Company):
         {
             "cars": fleet.list_for_owner(db, user.id),
         },
+    )
+
+
+@router.get("/reservations")
+def incoming_reservations(request: Request, db: Db, user: Company) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        "fleet/reservations.html",
+        {"reservations": booking.list_for_company(db, user.id)},
     )
 
 

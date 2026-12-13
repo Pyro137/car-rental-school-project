@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -8,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Car, User
-from app.services import fleet
+from app.services import booking, fleet
 from app.services.fleet import CarForm
 
 
@@ -492,5 +493,79 @@ def test_toggle_forbidden_for_customer(
     login(make_user("customer"))
 
     response = client.post(f"/fleet/{car.id}/toggle", follow_redirects=False)
+
+    assert response.status_code == 403
+
+
+def test_incoming_reservations_shows_own_reservations(
+    db: Session,
+    client: TestClient,
+    make_user: Callable[..., User],
+    make_car: Callable[..., Car],
+    login: Callable[[User], None],
+) -> None:
+    owner = make_user("company")
+    customer = make_user()
+    customer_name = customer.full_name
+    car = make_car(owner)
+    start = date.today() + timedelta(days=10)
+    end = start + timedelta(days=3)
+    booking.create_reservation(
+        db, user_id=customer.id, car_id=car.id, start=start, end=end, card_last4="4242"
+    )
+    login(owner)
+
+    response = client.get("/fleet/reservations")
+
+    assert response.status_code == 200
+    assert "Incoming reservations" in response.text
+    assert "Fiat Egea (2023)" in response.text
+    assert customer_name in response.text
+    assert str(start) in response.text
+    assert str(end) in response.text
+    assert "3600.00 ₺" in response.text
+    assert "Confirmed" in response.text
+    assert "No reservations for your cars yet." not in response.text
+
+
+def test_incoming_reservations_hides_other_company_reservations(
+    db: Session,
+    client: TestClient,
+    make_user: Callable[..., User],
+    make_car: Callable[..., Car],
+    login: Callable[[User], None],
+) -> None:
+    owner = make_user("company")
+    other_owner = make_user("company")
+    customer = make_user()
+    customer_name = customer.full_name
+    car = make_car(owner, brand="Renault", model="Clio")
+    start = date.today() + timedelta(days=10)
+    booking.create_reservation(
+        db,
+        user_id=customer.id,
+        car_id=car.id,
+        start=start,
+        end=start + timedelta(days=3),
+        card_last4="4242",
+    )
+    login(other_owner)
+
+    response = client.get("/fleet/reservations")
+
+    assert response.status_code == 200
+    assert "Renault Clio" not in response.text
+    assert customer_name not in response.text
+    assert "No reservations for your cars yet." in response.text
+
+
+def test_incoming_reservations_forbidden_for_customer(
+    client: TestClient,
+    make_user: Callable[..., User],
+    login: Callable[[User], None],
+) -> None:
+    login(make_user("customer"))
+
+    response = client.get("/fleet/reservations", follow_redirects=False)
 
     assert response.status_code == 403
