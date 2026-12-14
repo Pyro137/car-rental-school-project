@@ -6,12 +6,13 @@ from decimal import Decimal
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import ColumnElement, exists, select
 from sqlalchemy.dialects.postgresql import Range
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.models import Car, Reservation
 
 EXCLUSION_VIOLATION = "23P01"
+DEADLOCK_DETECTED = "40P01"
 
 
 class InvalidDates(ValueError):
@@ -105,9 +106,11 @@ def create_reservation(
     db.add(reservation)
     try:
         db.commit()
-    except IntegrityError as exc:
+    except (IntegrityError, OperationalError) as exc:
         db.rollback()
-        if getattr(exc.orig, "sqlstate", None) == EXCLUSION_VIOLATION:
+        # Two overlapping inserts can wait for each other while the constraint is checked.
+        # PostgreSQL then aborts one of them with a deadlock error instead of 23P01.
+        if getattr(exc.orig, "sqlstate", None) in (EXCLUSION_VIOLATION, DEADLOCK_DETECTED):
             raise CarUnavailable("This car was just booked for these dates.") from exc
         raise
     return reservation
