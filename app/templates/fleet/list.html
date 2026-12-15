@@ -28,7 +28,7 @@
       <tr>
         <td>{{ car.brand }} {{ car.model }} ({{ car.year }})</td>
         <td>{{ car.city }}</td>
-        <td>{{ car.daily_price }} ₺</td>
+        <td class="text-nowrap">{{ car.daily_price }} ₺ / day</td>
         <td>
           {% if car.is_active %}
           <span class="badge text-bg-success">Active</span>

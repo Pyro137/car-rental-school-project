@@ -23,10 +23,10 @@
             {% for r in reservations %}
             <tr>
                 <td>{{ r.car.brand }} {{ r.car.model }} ({{ r.car.year }})</td>
-                <td>{{ r.period.lower }}</td>
-                <td>{{ r.period.upper }}</td>
-                <td>{{ r.total_price }} ₺</td>
-                <td>•••• {{ r.card_last4 }}</td>
+                <td class="text-nowrap">{{ r.period.lower }}</td>
+                <td class="text-nowrap">{{ r.period.upper }}</td>
+                <td class="text-nowrap">{{ r.total_price }} ₺</td>
+                <td class="text-nowrap">•••• {{ r.card_last4 }}</td>
                 <td>
                     {% if r.status == "confirmed" %}
                     <span class="badge text-bg-success">Confirmed</span>
