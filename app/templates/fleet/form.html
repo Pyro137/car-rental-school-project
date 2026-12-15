@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block title %}{{ "Edit car" if car else "Add car" }}{% endblock %}
 {% block content %}
 <h1 class="h3 mb-3">{{ "Edit car" if car else "Add car" }}</h1>
@@ -50,7 +50,7 @@
            value="{{ car.seats if car }}" required>
   </div>
   <div class="col-md-6">
-    <label class="form-label" for="daily_price">Daily price (TL)</label>
+    <label class="form-label" for="daily_price">Daily price (₺)</label>
     <input class="form-control" type="number" id="daily_price" name="daily_price" min="1" step="0.01"
            value="{{ car.daily_price if car }}" required>
   </div>
