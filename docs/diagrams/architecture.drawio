@@ -16,8 +16,8 @@
         <mxCell id="xPvv5rah4lPcwZfKs6SQ-18" edge="1" parent="1" source="xPvv5rah4lPcwZfKs6SQ-3" style="edgeStyle=none;curved=1;rounded=0;curveGeometry=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;startArrow=classic;startFill=1;" target="xPvv5rah4lPcwZfKs6SQ-5">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="xPvv5rah4lPcwZfKs6SQ-3" parent="1" style="whiteSpace=wrap;html=1;" value="&lt;div&gt;&lt;br&gt;&lt;/div&gt;services&lt;br&gt;auth, cars, fleet, booking&lt;div&gt;&lt;br/&gt;&lt;/div&gt;" vertex="1">
-          <mxGeometry height="60" width="120" x="278" y="67" as="geometry" />
+        <mxCell id="xPvv5rah4lPcwZfKs6SQ-3" parent="1" style="whiteSpace=wrap;html=1;" value="services&lt;br&gt;auth, cars, fleet, booking, recommendation" vertex="1">
+          <mxGeometry height="76" width="130" x="273" y="59" as="geometry" />
         </mxCell>
         <mxCell id="xPvv5rah4lPcwZfKs6SQ-10" edge="1" parent="1" source="xPvv5rah4lPcwZfKs6SQ-4" style="edgeStyle=none;curved=1;rounded=0;curveGeometry=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;" target="xPvv5rah4lPcwZfKs6SQ-3">
           <mxGeometry relative="1" as="geometry" />
@@ -39,12 +39,15 @@
         <mxCell id="xPvv5rah4lPcwZfKs6SQ-6" parent="1" style="whiteSpace=wrap;html=1;" value="Jinja templates&lt;div&gt;&lt;br&gt;server-rendered HTML&lt;br&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
           <mxGeometry height="124" width="120" x="98" y="-120" as="geometry" />
         </mxCell>
-        <mxCell id="xPvv5rah4lPcwZfKs6SQ-13" edge="1" parent="1" source="xPvv5rah4lPcwZfKs6SQ-7" style="edgeStyle=none;curved=1;rounded=0;curveGeometry=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;dashed=1;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" target="xPvv5rah4lPcwZfKs6SQ-4">
+        <mxCell id="xPvv5rah4lPcwZfKs6SQ-13" edge="1" parent="1" source="xPvv5rah4lPcwZfKs6SQ-3" style="edgeStyle=none;curved=1;rounded=0;curveGeometry=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;dashed=1;startArrow=classic;startFill=1;" target="xPvv5rah4lPcwZfKs6SQ-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xPvv5rah4lPcwZfKs6SQ-19" connectable="0" parent="xPvv5rah4lPcwZfKs6SQ-13" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;" value="rank candidates (JSON)" vertex="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="193.8779342443172" y="174.0516718474912" as="targetPoint" />
+            <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="xPvv5rah4lPcwZfKs6SQ-7" parent="1" style="whiteSpace=wrap;html=1;" value="LLM Service" vertex="1">
+        <mxCell id="xPvv5rah4lPcwZfKs6SQ-7" parent="1" style="whiteSpace=wrap;html=1;" value="Groq LLM API&lt;div&gt;(openai SDK)&lt;/div&gt;" vertex="1">
           <mxGeometry height="60" width="120" x="543" y="311" as="geometry" />
         </mxCell>
         <mxCell id="xPvv5rah4lPcwZfKs6SQ-8" edge="1" parent="1" source="xPvv5rah4lPcwZfKs6SQ-1" style="edgeStyle=none;curved=1;rounded=0;curveGeometry=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.001;entryY=0.386;entryDx=0;entryDy=0;entryPerimeter=0;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;startArrow=classic;startFill=1;" target="xPvv5rah4lPcwZfKs6SQ-2">

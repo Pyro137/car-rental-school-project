@@ -23,7 +23,7 @@ Milestone 3 kartları Milestone 2 bitince kullanılır. Harita ve öneri birbiri
 | 3.7a | 403 ve 404 sayfaları | Metin | 1.4a | Başlamadı |
 | 3.7b | Boş durumlar ve son rötuş | Metin | 3.3a | Başlamadı |
 | 3.8a | Demo verisi ve demo senaryosu | C | 3.6b | Başlamadı |
-| 3.9a | Final rapor 4: The Project | Metin, B, C | 3.5a | Başlamadı |
+| 3.9a | Final rapor 4: The Project | Metin | 3.5a | Başlamadı |
 | 3.9b | Final rapor 5: Conclusions | C | 3.9a | Başlamadı |
 | 3.10a | Final rapor derleme | C | 3.9b | Başlamadı |
 | 3.11a | Kod dondurma ve son kontrol | Metin | 3.7b, 3.8a | Başlamadı |
@@ -330,7 +330,7 @@ Testler sahte sıralayıcılarla: aday dışı kimlik atılır ve `dropped` 1 ol
 
 ### 3.9a · Final rapor 4: The Project
 
-**Sahip:** Metin (eşzamanlılık, LLM), B (filo ve harita), C (akışlar ve derleme) · **Bağımlı:** 3.5a · **Dosyalar:** `docs/report/final/04-the-project.md`, `docs/report/figures/`
+**Sahip:** Metin · **Bağımlı:** 3.5a · **Dosyalar:** `docs/report/final/04-the-project.md`, `docs/report/figures/`
 
 - Alt başlıklar: sistem genel görünümü (mimari figürü), kullanıcı akışları (ekran görüntüleri), eşzamanlılık kontrolü (yöntem ve 50 denemelik test sonucu), LLM önerisi (akış ve 3.5a'daki değerlendirme tablosu), filo ve harita.
 
