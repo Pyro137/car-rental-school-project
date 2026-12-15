@@ -414,3 +414,29 @@ def test_list_page_gives_the_same_cars_to_list_and_map(client, make_user, make_c
     assert response.status_code == 200
     assert model_names(response.context["cars"]) == ["Linea"]
     assert response.context["map_points"] == cars.map_points(response.context["cars"])
+
+
+@pytest.mark.parametrize("box", [IZMIR_BOX, {**IZMIR_BOX, "south": "0.0"}])
+def test_list_page_preserves_map_bounds_in_hidden_fields(
+    client: TestClient, box: dict[str, str]
+) -> None:
+    response = client.get("/cars", params=box)
+
+    assert response.status_code == 200
+    for name, value in box.items():
+        assert f'<input type="hidden" name="{name}" value="{value}">' in response.text
+    assert 'id="clear-area"' in response.text
+    assert f"const MAP_BOUNDS = [[{box['south']}, 26.5], [38.8, 27.6]];" in response.text
+
+
+def test_map_box_works_with_brand_filter(
+    client: TestClient, make_user: Callable[..., User], make_car: Callable[..., Car]
+) -> None:
+    add_adana_and_izmir_cars(make_user, make_car)
+    owner = make_user("company")
+    make_car(owner, brand="Renault", model="Clio", city="İzmir", lat=38.43, lng=27.15)
+
+    response = client.get("/cars", params={**IZMIR_BOX, "brand": "Fiat"})
+
+    assert response.status_code == 200
+    assert model_names(response.context["cars"]) == ["Linea"]
