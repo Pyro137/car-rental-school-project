@@ -6,7 +6,7 @@ Milestone 3 kartları Milestone 2 bitince kullanılır. Harita ve öneri birbiri
 
 ## Kart dizini
 
-18 kart var: 6'sı Metin'de, 4'ü B'de, 6'sı C'de, 2'si ortak. Harita (3.1a–3.3a) ve öneri (3.4a–3.6b) iki ayrı hattır ve aynı anda yürür.
+18 kart var: 8'i Metin'de, 2'si B'de, 6'sı C'de, 2'si ortak. Harita (3.1a–3.3a) ve öneri (3.4a–3.6b) iki ayrı hattır ve aynı anda yürür.
 
 | Kart | Başlık | Sahip | Bağımlı | Durum |
 | --- | --- | --- | --- | --- |
@@ -20,8 +20,8 @@ Milestone 3 kartları Milestone 2 bitince kullanılır. Harita ve öneri birbiri
 | 3.6a | Öneri formu sayfası | C | 3.4b | Başlamadı |
 | 3.6b | Öneri sonuç sayfası | C | 3.6a, 3.4d | Başlamadı |
 | 3.5a | Prompt denemeleri ve değerlendirme tablosu | C | 3.4d, 3.6b | Başlamadı |
-| 3.7a | 403 ve 404 sayfaları | B | 1.4a | Başlamadı |
-| 3.7b | Boş durumlar ve son rötuş | B | 3.3a | Başlamadı |
+| 3.7a | 403 ve 404 sayfaları | Metin | 1.4a | Başlamadı |
+| 3.7b | Boş durumlar ve son rötuş | Metin | 3.3a | Başlamadı |
 | 3.8a | Demo verisi ve demo senaryosu | C | 3.6b | Başlamadı |
 | 3.9a | Final rapor 4: The Project | Metin, B, C | 3.5a | Başlamadı |
 | 3.9b | Final rapor 5: Conclusions | C | 3.9a | Başlamadı |
@@ -280,11 +280,11 @@ Testler sahte sıralayıcılarla: aday dışı kimlik atılır ve `dropped` 1 ol
 1. Yedek sıralama hangi denemelerde devreye girdi, neden?
 2. Aday dışı kimlikler kullanıcıya neden hiç görünmüyor?
 
-## Hata sayfaları kartları (B)
+## Hata sayfaları kartları (Metin)
 
 ### 3.7a · 403 ve 404 sayfaları
 
-**Sahip:** B · **Bağımlı:** 1.4a · **Dosyalar:** `app/main.py`, `tests/test_errors.py` (yeni) · **Yapay zekâya ver:** `app/main.py`, `app/templates/error.html`, `tests/conftest.py`
+**Sahip:** Metin · **Bağımlı:** 1.4a · **Dosyalar:** `app/main.py`, `tests/test_errors.py` (yeni) · **Yapay zekâya ver:** `app/main.py`, `app/templates/error.html`, `tests/conftest.py`
 
 **Yapılacak**
 
@@ -303,7 +303,7 @@ Testler sahte sıralayıcılarla: aday dışı kimlik atılır ve `dropped` 1 ol
 
 ### 3.7b · Boş durumlar ve son rötuş
 
-**Sahip:** B · **Bağımlı:** 3.3a · **Dosyalar:** `app/templates/` altındaki şablonlar, yalnız metin ve düzen · **Yapay zekâya ver:** her şablonu tek tek
+**Sahip:** Metin · **Bağımlı:** 3.3a · **Dosyalar:** `app/templates/` altındaki şablonlar, yalnız metin ve düzen · **Yapay zekâya ver:** her şablonu tek tek
 
 **Yapılacak:** her sayfayı şu listeye göre gözden geçir ve yalnız metin ya da düzen düzelt:
 
