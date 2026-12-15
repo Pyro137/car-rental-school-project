@@ -101,7 +101,7 @@ Reservations are never deleted. A cancelled reservation keeps its row with the s
 **Figure 4.5.** "My reservations" after a successful booking.
 
 The flows were also tested by hand in the browser with 15 scenarios, each with at least one
-error case per area (Table 4.3).
+error case per area (Table 4.3). Appendix C lists every scenario with its expected result.
 
 **Table 4.3.** Manual test scenarios.
 
