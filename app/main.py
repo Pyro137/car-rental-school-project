@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import models  # noqa: F401  (registers the tables on Base.metadata)
@@ -11,6 +12,11 @@ from app.config import settings
 from app.db import init_db
 from app.deps import LoginRequired, templates
 from app.routers import auth, cars, fleet, recommend, reservations
+
+ERROR_PAGES = {
+    403: ("Access denied", "Your account cannot open this page."),
+    404: ("Page not found", "The page or record you are looking for does not exist."),
+}
 
 
 @asynccontextmanager
@@ -37,6 +43,20 @@ def invalid_input(request: Request, exc: RequestValidationError):
         "error.html",
         {"title": "Invalid input", "messages": messages},
         status_code=422,
+    )
+
+
+# Registered on Starlette's class so the 404 for an unknown URL, which the framework raises
+# itself, gets the same page as the 403 and 404 our own code raises.
+@app.exception_handler(StarletteHTTPException)
+def http_error(request: Request, exc: StarletteHTTPException):
+    title, message = ERROR_PAGES.get(exc.status_code, (exc.detail, None))
+    return templates.TemplateResponse(
+        request,
+        "error.html",
+        {"title": title, "messages": [message] if message else []},
+        status_code=exc.status_code,
+        headers=exc.headers,
     )
 
 
