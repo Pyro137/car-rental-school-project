@@ -24,8 +24,8 @@ Milestone 3 kartları Milestone 2 bitince kullanılır. Harita ve öneri birbiri
 | 3.7b | Boş durumlar ve son rötuş | B | 3.3a | Başlamadı |
 | 3.8a | Demo verisi ve demo senaryosu | C | 3.6b | Başlamadı |
 | 3.9a | Final rapor 4: The Project | Metin | 3.5a | Başlamadı |
-| 3.9b | Final rapor 5: Conclusions | C | 3.9a | Başlamadı |
-| 3.10a | Final rapor derleme | C | 3.9b | Başlamadı |
+| 3.9b | Final rapor 5: Conclusions | Metin | 3.9a | Başlamadı |
+| 3.10a | Final rapor derleme | Metin | 3.9b | Başlamadı |
 | 3.11a | Kod dondurma ve son kontrol | Metin | 3.7b, 3.8a | Başlamadı |
 | 3.12a | Sunum provası | Hepsi | 3.11a | Başlamadı |
 
@@ -338,13 +338,13 @@ Testler sahte sıralayıcılarla: aday dışı kimlik atılır ve `dropped` 1 ol
 
 ### 3.9b · Final rapor 5: Conclusions
 
-**Sahip:** C · **Bağımlı:** 3.9a · **Dosyalar:** `docs/report/final/05-conclusions.md`
+**Sahip:** Metin · **Bağımlı:** 3.9a · **Dosyalar:** `docs/report/final/05-conclusions.md`
 
 - Yedi zorunlu özelliğin her biri için karşılanıp karşılanmadığını gösteren bir tablo, bilinen kısıtlar ve gelecek çalışmalar.
 
 ### 3.10a · Final rapor derleme
 
-**Sahip:** C · **Bağımlı:** 3.9b · **Dosyalar:** final rapor `.docx` dosyası
+**Sahip:** Metin · **Bağımlı:** 3.9b · **Dosyalar:** final rapor `.docx` dosyası
 
 - 2.12a'daki adımların final şablonuyla tekrarı; özet yeniden yazılır, ekler son koddan alınır. Metin son okumayı yapar.
 
