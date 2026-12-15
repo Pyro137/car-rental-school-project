@@ -25,9 +25,6 @@ All passwords are `demo1234`. Below, **D** is the day of the demo, so "D+5" mean
 | 4:30 | Enes | **My fleet**: **Deactivate** a car, then **Activate** it. | "Cars are never deleted, only deactivated. A company cannot open another company's car." |
 | 4:55 | Metin | Stop. | "Thank you. We are happy to take questions." |
 
-**Map step:** the map (cards 3.2a and 3.3a) is not in the application yet. Until it is merged,
-skip the 1:00 row.
-
 ## If something goes wrong
 
 - **Blue box "Smart ranking is unavailable":** the model did not answer. Continue and explain the

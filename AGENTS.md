@@ -123,7 +123,8 @@ Three layers, always in this direction: **router → service → model**.
 - **Availability:** use `booking.is_available(start, end)` as the SQL condition.
   Double booking is prevented by the database constraint `no_double_booking`.
   **Never** add a "check first, then insert" availability check as protection; the service
-  catches the constraint error (SQLSTATE `23P01`) and raises `CarUnavailable`.
+  catches the constraint error (SQLSTATE `23P01`, or `40P01` when two overlapping inserts
+  deadlock while the constraint is checked) and raises `CarUnavailable`.
 - **Fixed value lists:**
   `category`: economy, sedan, suv, van, luxury · `transmission`: manual, automatic ·
   `fuel`: gasoline, diesel, hybrid, electric.
