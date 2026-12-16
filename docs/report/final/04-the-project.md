@@ -65,8 +65,9 @@ Table 4.2 shows the 190 tests by area.
 A customer starts on the car list (Figure 4.2). The list can be filtered by brand, category,
 transmission, fuel type, minimum seats and a price range. When pick-up and return dates are
 chosen, only cars without a confirmed reservation in that period are listed. The map above the
-list shows the same cars as the list. All filters are part of the address, so a search can be
-shared or bookmarked.
+list shows the same cars as the list. Each card shows a photo of the car, its main features
+and the daily price. All filters are part of the address, so a search can be shared or
+bookmarked.
 
 ![Figure 4.2](../figures/car-list.png)
 
