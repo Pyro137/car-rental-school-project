@@ -1,0 +1,28 @@
+# Render Blueprint: one web service and one PostgreSQL database, both on the free plan.
+# In the Render dashboard: New > Blueprint > pick this repository.
+services:
+  - type: web
+    name: car-rental
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: car-rental-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      # Optional: without a key the recommendation page shows the cheapest matching cars.
+      - key: LLM_API_KEY
+        sync: false
+
+databases:
+  - name: car-rental-db
+    plan: free
+    region: frankfurt
+    databaseName: car_rental
+    user: car_rental
+    postgresMajorVersion: "16"

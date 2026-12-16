@@ -49,6 +49,26 @@ Start from a fresh database (`uv run python -m scripts.seed`), then:
 While the car is inactive in step 3, it is missing from "Cars" and its details page returns
 404. After running the seed again, log out and back in.
 
+The recommendation page ranks cars with an LLM when `LLM_API_KEY` in `.env` holds a free
+[Groq](https://console.groq.com/keys) key. Without a key it shows the cheapest matching cars.
+
+## Deploy on Render
+
+`render.yaml` describes a free web service (built from the `Dockerfile`) and a free
+PostgreSQL 16 database in Frankfurt.
+
+1. In the Render dashboard choose **New > Blueprint** and pick this repository.
+2. Enter `LLM_API_KEY` when asked (or leave it empty) and click **Apply**.
+3. When the database is ready, copy its **External Database URL** and load the demo data once
+   from your computer:
+
+   ```bash
+   DATABASE_URL="<external database url>" uv run python -m scripts.seed
+   ```
+
+Every merge to `main` deploys again. The free web service sleeps when unused, so the first
+page can take about a minute, and the free database expires after 30 days.
+
 ## Checks
 
 ```bash
