@@ -3,7 +3,7 @@
 In this project we built a web platform where customers search for cars and rent them for a
 date range, and rental companies manage their own fleet. The aim was a small system with
 simple and correct code rather than many features. All seven required features work in the
-final version (Table 5.1), and every rule in the services is covered by the 190 automated tests
+final version (Table 5.1), and every rule in the services is covered by the 192 automated tests
 described in Section 4.1.
 
 **Table 5.1.** Required features and their final state.
@@ -41,8 +41,8 @@ breaks the budget, seat or date rules, and the page still worked without an API 
   should add tokens as well.
 - **Dates and places.** Reservations use whole days without pick-up times, and a car is picked up
   and returned in the same city.
-- **Deployment.** The system runs on a local computer with Docker. It was not deployed to a
-  server with HTTPS.
+- **Hosting.** The demo runs on Render's free plan. The service sleeps when it is not used, so
+  the first page can take about a minute, and the free database is deleted after 30 days.
 - **Map.** The visible area is filtered with simple latitude and longitude ranges. This is
   correct for Türkiye, but not for an area that crosses the 180° meridian.
 
@@ -50,7 +50,7 @@ breaks the budget, seat or date rules, and the page still worked without an API 
 
 1. Hold the car for a few minutes during checkout and connect a real payment provider in test
    mode.
-2. Add CSRF tokens and deploy the application to a server with HTTPS.
+2. Add CSRF tokens and move the deployment to a paid plan with a permanent database.
 3. Allow the model's reasons to use only the fields that were sent, and evaluate the
    recommendation with more requests and more than one judge.
 4. Add pick-up times, different pick-up and return places, and e-mail confirmations.

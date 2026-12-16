@@ -15,7 +15,8 @@ and all database queries: availability, prices, reservations, fleet ownership an
 recommendation. Models define the three tables `users`, `cars` and `reservations` in
 PostgreSQL 16. Requests always go from a router to a service to the models; a router never
 writes a query and a service never builds a page. The only external service is the LLM, which is
-called by the recommendation service.
+called by the recommendation service. For the demo, the application is packaged as a Docker image
+and runs online on Render's free plan with a PostgreSQL 16 database.
 
 ![Figure 4.1](../../diagrams/architecture.png)
 
@@ -42,7 +43,7 @@ system.
 Every rule in the services is covered by automated tests that run against a separate PostgreSQL
 test database, which is reset before each test. A CI pipeline runs code formatting, linting and
 all tests on every pull request, and a pull request with a failing check is not merged.
-Table 4.2 shows the 190 tests by area.
+Table 4.2 shows the 192 tests by area.
 
 **Table 4.2.** Automated tests by area.
 
@@ -57,8 +58,9 @@ Table 4.2 shows the 190 tests by area.
 | Recommendation service | `test_recommendation.py` | 30 |
 | Recommendation pages | `test_recommend_page.py` | 8 |
 | Error pages | `test_errors.py` | 4 |
+| Settings (database address) | `test_config.py` | 2 |
 | Start-up checks | `test_smoke.py` | 2 |
-| **Total** | | **190** |
+| **Total** | | **192** |
 
 ### 4.2. User Flows
 
