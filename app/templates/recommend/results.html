@@ -21,7 +21,10 @@
 <div class="row row-cols-1 row-cols-md-3 g-3">
   {% for car, reason in result.items %}
   <div class="col">
-    <div class="card h-100">
+    <div class="card car-card h-100 border-0 shadow-sm overflow-hidden">
+      {% if car.image_url %}
+      <img class="car-photo" src="{{ car.image_url }}" alt="{{ car.brand }} {{ car.model }}">
+      {% endif %}
       <div class="card-body">
         <h2 class="h5 card-title">{{ car.brand }} {{ car.model }} ({{ car.year }})</h2>
         <p class="card-text fw-semibold">{{ car.daily_price }} ₺ / day</p>

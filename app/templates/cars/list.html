@@ -1,8 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Cars{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">Cars</h1>
-<form id="car-filters" method="get" class="row g-2 mb-4">
+<div class="p-4 p-md-5 mb-4 rounded-4 text-white bg-primary bg-gradient shadow-sm">
+  <h1 class="display-6 fw-bold mb-2">Cars</h1>
+  <p class="lead mb-0">Pick your dates, filter by what you need and book in a few clicks.</p>
+</div>
+<div class="card border-0 shadow-sm mb-4">
+<div class="card-body">
+<form id="car-filters" method="get" class="row g-2">
   <input type="hidden" name="south" value="{{ filters.south if filters.has_bounds else '' }}">
   <input type="hidden" name="west" value="{{ filters.west if filters.has_bounds else '' }}">
   <input type="hidden" name="north" value="{{ filters.north if filters.has_bounds else '' }}">
@@ -60,16 +65,20 @@
     <input class="form-control" type="date" id="end" name="end" value="{{ filters.end or '' }}">
   </div>
   <div class="col-md-2 align-self-end">
-    <button class="btn btn-primary w-100">Filter</button>
+    <button class="btn btn-primary w-100"><i class="bi bi-search"></i> Filter</button>
   </div>
 </form>
+</div>
+</div>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
       crossorigin="">
-<div id="map" class="mb-4"></div>
+<div id="map" class="mb-3 rounded-4 shadow-sm"></div>
 <div class="d-flex align-items-center gap-3 mb-4">
-  <button type="button" id="search-area" class="btn btn-primary">Search this area</button>
+  <button type="button" id="search-area" class="btn btn-primary">
+    <i class="bi bi-geo-alt"></i> Search this area
+  </button>
   {% if filters.has_bounds %}
   <a id="clear-area" href="#car-filters">Clear area</a>
   {% endif %}
@@ -89,17 +98,34 @@
 {% if not cars %}
 <p class="text-secondary">No cars match these filters.</p>
 {% endif %}
-<div class="row row-cols-1 row-cols-md-3 g-3">
+{% if cars %}
+<h2 class="h5 mb-3">{{ cars|length }} {{ "car" if cars|length == 1 else "cars" }} found</h2>
+{% endif %}
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
   {% for car in cars %}
   <div class="col">
-    <div class="card h-100">
+    <div class="card car-card h-100 border-0 shadow-sm overflow-hidden">
+      {% if car.image_url %}
+      <img class="car-photo" src="{{ car.image_url }}" alt="{{ car.brand }} {{ car.model }}"
+           loading="lazy">
+      {% else %}
+      <div class="car-photo bg-secondary-subtle d-flex align-items-center justify-content-center">
+        <i class="bi bi-car-front display-3 text-secondary"></i>
+      </div>
+      {% endif %}
       <div class="card-body">
+        <span class="badge text-bg-primary bg-opacity-75 mb-2">{{ car.category|capitalize }}</span>
         <h2 class="h5 card-title">{{ car.brand }} {{ car.model }} ({{ car.year }})</h2>
-        <p class="card-text text-secondary">
-          {{ car.category|capitalize }} · {{ car.seats }} seats · {{ car.transmission }} · {{ car.fuel }} · {{ car.city }}
+        <p class="card-text text-secondary small mb-0">
+          <i class="bi bi-people"></i> {{ car.seats }} seats ·
+          <i class="bi bi-gear"></i> {{ car.transmission|capitalize }} ·
+          <i class="bi bi-fuel-pump"></i> {{ car.fuel|capitalize }}
         </p>
-        <p class="card-text fw-semibold">{{ car.daily_price }} ₺ / day</p>
-        <a class="btn btn-outline-primary btn-sm"
+        <p class="card-text text-secondary small"><i class="bi bi-geo-alt"></i> {{ car.city }}</p>
+      </div>
+      <div class="card-footer bg-white border-0 pb-3 d-flex justify-content-between align-items-center">
+        <span class="fs-5 fw-bold">{{ car.daily_price }} ₺ / day</span>
+        <a class="btn btn-primary btn-sm"
            href="/cars/{{ car.id }}{% if filters.start and filters.end %}?start={{ filters.start }}&amp;end={{ filters.end }}{% endif %}">Details</a>
       </div>
     </div>

@@ -370,6 +370,11 @@ def add_demo_reservations(db: Session, customer_id: int) -> None:
     book(db, customer_id, "Caddy", days_ahead=30, length=4)
 
 
+def photo_url(brand: str, model: str) -> str:
+    # Photos are in app/static/cars, named like "mercedes-benz-e-class.jpg".
+    return f"/static/cars/{brand}-{model}".lower().replace(" ", "-") + ".jpg"
+
+
 def main() -> None:
     Base.metadata.drop_all(engine)
     init_db()
@@ -419,6 +424,7 @@ def main() -> None:
                         city=city,
                         lat=lat + dlat,
                         lng=lng + dlng,
+                        image_url=photo_url(brand, model),
                     )
                 )
         db.commit()
