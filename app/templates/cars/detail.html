@@ -2,53 +2,60 @@
 {% block title %}{{ car.brand }} {{ car.model }}{% endblock %}
 {% block content %}
 <a class="btn btn-link px-0 mb-2" href="/cars">&larr; Back to cars</a>
-<h1 class="h3 mb-1">{{ car.brand }} {{ car.model }} ({{ car.year }})</h1>
-<p class="text-secondary mb-4">Offered by {{ car.owner.company_name }} · {{ car.city }}</p>
 <div class="row g-4">
   {% if car.image_url %}
-  <div class="col-md-6">
-    <img class="img-fluid rounded" src="{{ car.image_url }}" alt="{{ car.brand }} {{ car.model }}">
+  <div class="col-lg-7">
+    <img class="car-photo rounded-4 shadow-sm" src="{{ car.image_url }}"
+         alt="{{ car.brand }} {{ car.model }}">
   </div>
   {% endif %}
-  <div class="col-md-6">
-    <table class="table">
-      <tbody>
-        <tr><th>Category</th><td>{{ car.category|capitalize }}</td></tr>
-        <tr><th>Seats</th><td>{{ car.seats }}</td></tr>
-        <tr><th>Transmission</th><td>{{ car.transmission|capitalize }}</td></tr>
-        <tr><th>Fuel</th><td>{{ car.fuel|capitalize }}</td></tr>
-        <tr><th>Daily price</th><td class="fw-semibold">{{ car.daily_price }} ₺ / day</td></tr>
-      </tbody>
-    </table>
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <span class="badge text-bg-primary bg-opacity-75 mb-2">{{ car.category|capitalize }}</span>
+        <h1 class="h3 mb-1">{{ car.brand }} {{ car.model }} ({{ car.year }})</h1>
+        <p class="text-secondary mb-3">Offered by {{ car.owner.company_name }} · {{ car.city }}</p>
+        <table class="table table-sm mb-3">
+          <tbody>
+            <tr><th><i class="bi bi-tag"></i> Category</th><td>{{ car.category|capitalize }}</td></tr>
+            <tr><th><i class="bi bi-people"></i> Seats</th><td>{{ car.seats }}</td></tr>
+            <tr><th><i class="bi bi-gear"></i> Transmission</th><td>{{ car.transmission|capitalize }}</td></tr>
+            <tr><th><i class="bi bi-fuel-pump"></i> Fuel</th><td>{{ car.fuel|capitalize }}</td></tr>
+            <tr><th><i class="bi bi-cash"></i> Daily price</th><td class="fw-semibold">{{ car.daily_price }} ₺ / day</td></tr>
+          </tbody>
+        </table>
+
+        <form method="get" class="row g-2">
+          <div class="col-6">
+            <label class="form-label" for="start">Pick-up</label>
+            <input class="form-control" type="date" id="start" name="start" value="{{ start or '' }}" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label" for="end">Return</label>
+            <input class="form-control" type="date" id="end" name="end" value="{{ end or '' }}" required>
+          </div>
+          <div class="col-12">
+            <button class="btn btn-outline-primary w-100">Check price</button>
+          </div>
+        </form>
+
+        {% if date_error %}
+        <div class="alert alert-danger mt-3" role="alert">{{ date_error }}</div>
+        {% endif %}
+
+        {% if total is not none %}
+        <div class="mt-3 p-3 rounded-3 bg-primary-subtle">
+          <p class="fs-5 fw-bold mb-2">{{ days }} {{ "day" if days == 1 else "days" }} · {{ total }} ₺</p>
+          {% if request.session.role == "customer" %}
+          <a class="btn btn-primary w-100"
+             href="/cars/{{ car.id }}/checkout?start={{ start }}&amp;end={{ end }}">Book now</a>
+          {% else %}
+          <p class="text-secondary mb-0">Log in as a customer to book.</p>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
   </div>
 </div>
-<form method="get" class="row g-3 mt-2">
-  <div class="col-sm-auto">
-    <label class="form-label" for="start">Pick-up</label>
-    <input class="form-control" type="date" id="start" name="start" value="{{ start or '' }}" required>
-  </div>
-  <div class="col-sm-auto">
-    <label class="form-label" for="end">Return</label>
-    <input class="form-control" type="date" id="end" name="end" value="{{ end or '' }}" required>
-  </div>
-  <div class="col-sm-auto align-self-end">
-    <button class="btn btn-primary">Check price</button>
-  </div>
-</form>
-
-{% if date_error %}
-<div class="alert alert-danger mt-3" role="alert">{{ date_error }}</div>
-{% endif %}
-
-{% if total is not none %}
-<div class="mt-3">
-  <p class="fw-semibold">{{ days }} {{ "day" if days == 1 else "days" }} · {{ total }} ₺</p>
-  {% if request.session.role == "customer" %}
-  <a class="btn btn-primary"
-     href="/cars/{{ car.id }}/checkout?start={{ start }}&amp;end={{ end }}">Book now</a>
-  {% else %}
-  <p class="text-secondary">Log in as a customer to book.</p>
-  {% endif %}
-</div>
-{% endif %}
 {% endblock %}
