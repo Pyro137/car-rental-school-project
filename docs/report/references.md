@@ -12,11 +12,11 @@ Fan, W., Ding, Y., Ning, L., Wang, S., Li, H., Yin, D., Chua, T.-S., & Li, Q. (2
 
 Hertz Türkiye. (n.d.). *Hertz Türkiye* [Website]. Retrieved October 21, 2026, from https://www.hertz.com.tr
 
-PostgreSQL Global Development Group. (n.d.-a). *CREATE TABLE* (PostgreSQL 18 documentation). Retrieved October 21, 2026, from https://www.postgresql.org/docs/current/sql-createtable.html
+PostgreSQL Global Development Group. (n.d.-a). *CREATE TABLE* (PostgreSQL 16 documentation). Retrieved October 21, 2026, from https://www.postgresql.org/docs/16/sql-createtable.html
 
-PostgreSQL Global Development Group. (n.d.-b). *Explicit locking* (PostgreSQL 18 documentation, Section 13.3). Retrieved October 21, 2026, from https://www.postgresql.org/docs/current/explicit-locking.html
+PostgreSQL Global Development Group. (n.d.-b). *Explicit locking* (PostgreSQL 16 documentation, Section 13.3). Retrieved October 21, 2026, from https://www.postgresql.org/docs/16/explicit-locking.html
 
-PostgreSQL Global Development Group. (n.d.-c). *Range types* (PostgreSQL 18 documentation, Section 8.17). Retrieved October 21, 2026, from https://www.postgresql.org/docs/current/rangetypes.html
+PostgreSQL Global Development Group. (n.d.-c). *Range types* (PostgreSQL 16 documentation, Section 8.17). Retrieved October 21, 2026, from https://www.postgresql.org/docs/16/rangetypes.html
 
 Rentalcars.com. (n.d.). *Cheap car rental, price match guarantee*. Retrieved October 21, 2026, from https://www.rentalcars.com
 
